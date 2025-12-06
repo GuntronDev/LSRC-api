@@ -179,3 +179,18 @@
     - /favorites/:productId - DELETE - remove product from favorites
 
     - M:N User-Product
+
+## Work plan
+
+### KB2
+- creation of node project
+- set up PostgreSQL
+- create auth
+- basic CRUD (Product, ProductVariant, Category)
+### KB3
+- complete CRUD Product, ProductVariant, Category
+- CRUD ProductCategory
+### KB4
+- CRUD for Order
+- CRUD for OrderItem
+- CRUD for UserFavorite
