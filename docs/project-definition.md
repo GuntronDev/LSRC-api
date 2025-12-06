@@ -63,3 +63,11 @@
         - list all favorites items
     - admin:
         - list user favorites items
+
+
+## Out of scope of the project
+- payment
+- order shipment
+- inventory management
+- product personalization
+- complex user settings
