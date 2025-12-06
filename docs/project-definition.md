@@ -102,7 +102,7 @@
 
     - /products - GET - list all products
     - /products - POST - create a new product
-    - /products/:id - GET - details of teh preduct
+    - /products/:id - GET - details of teh product
     - /products/:id - PUT - edit product
     - /products/:id - DELETE - delete product
 
@@ -137,7 +137,7 @@
     - M:N - Product (ProductCategory)
 - ProductCategory
     - product_id: int, relation to product
-    - category_id: itn, relation to category
+    - category_id: int, relation to category
 
     /categories/:categoryId/products/:productId - POST - relate product to category
     /categories/:categoryId/products/:productId - DELETE - delete relation (remove product from category)
@@ -147,7 +147,7 @@
     - id: int, primary key
     - user_id: int, relation to user
     - status: enum(pending, paid, shipped), state of the order
-    - created_at: datetime, tiem of creation
+    - created_at: datetime, time of creation
 
     - /orders - GET - list of all orders (admin), list of user orders (user)
     - /orders - POST - create new order
