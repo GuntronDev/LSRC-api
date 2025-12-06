@@ -56,3 +56,10 @@
             - list details of order
         - delete order
         - edit order status
+- Favorites
+    - user:
+        - add item to favorites
+        - remove item from favorites
+        - list all favorites items
+    - admin:
+        - list user favorites items
