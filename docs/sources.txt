@@ -1,0 +1,1 @@
+openapi.yaml - generated using AI (https://chatgpt.com/share/693454be-6fa0-8000-9454-d2093f04c984) [refined responce mistakes]
