@@ -71,3 +71,11 @@
 - inventory management
 - product personalization
 - complex user settings
+
+## Tech stack
+- Backend
+    - Node.js
+    - Express.js
+- Database
+    - PostgreSQL
+
