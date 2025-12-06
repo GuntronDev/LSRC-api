@@ -79,3 +79,103 @@
 - Database
     - PostgreSQL
 
+## Data model
+- User
+    - id: int, primary key
+    - email: string, unique email
+    - password: string, Hash of the password
+    - role: enum(user/ admin), role of the user
+
+    - /auth/login/ - POST - login
+    - /auth/register/ - POST - register new account
+    - /users/:id - GET - details of user (admin, user)
+    - /users/:id - PUT - edit user details (user)
+    - /users/:id - DELETE - delete user (admin, user)
+
+    - 1:N - Order
+    - M:N - Product (UserFavorite)
+- Product
+    - id: int, primary key
+    - name: string, name of the product
+    - description: description of the product
+    - basePrice: decimal, base price of the product
+
+    - /products - GET - list all products
+    - /products - POST - create a new product
+    - /products/:id - GET - details of teh preduct
+    - /products/:id - PUT - edit product
+    - /products/:id - DELETE - delete product
+
+    - 1:N - ProductVariant
+    - 1:N - OrderItem
+    - M:N - Category (ProductCategory)
+    - M:N - User(UserFavorite)
+- ProductVariant
+    - id: int, primary key
+    - product_id: int, relation to Product
+    - name: string, name of the variant
+    - price: decimal, price of the variant
+
+    - /products/productId/variants - GET - list all variants of a product
+    - /products/:productId/variants - POST - create new variant
+    - /products/:productId/variants/:id - GET - details of variant
+    - /products/:productId/variants/:id - PUT - edit variant
+    - /products/:productId/variants/:id - DELETE - delete variant of a product
+
+    - N:1 Product
+    - 1:N OrderItem
+- Category
+    - id: int, primary key
+    - name: string, name of the category
+
+    - /categories - GET - list all categories
+    - /categories - POST - create new category
+    - /categories/:id - GET - get detail of category
+    - /categories/:id - PUT - edit category
+    - /categories/:id - DELETE - delete category
+
+    - M:N - Product (ProductCategory)
+- ProductCategory
+    - product_id: int, relation to product
+    - category_id: itn, relation to category
+
+    /categories/:categoryId/products/:productId - POST - relate product to category
+    /categories/:categoryId/products/:productId - DELETE - delete relation (remove product from category)
+
+    - M:N - Product-Category
+- Order
+    - id: int, primary key
+    - user_id: int, relation to user
+    - status: enum(pending, paid, shipped), state of the order
+    - created_at: datetime, tiem of creation
+
+    - /orders - GET - list of all orders (admin), list of user orders (user)
+    - /orders - POST - create new order
+    - /orders/:id - GET - details of an order
+    - /orders/:id - PUT - change state of an order
+    - /orders/:id - DELETE - delete an order
+
+    - N:1 - User
+    - 1:N - OrderItem
+- OrderItem
+    - id, int: primary key
+    - order_id: int, relation to an order
+    - product_variant_id, int: relation to product variant
+    - quantity: int, number of items
+
+    - orders/:orderId/items - GET - list of items in order
+    - orders/:orderId/items - POST - add item to an order
+    - orders/:orderId/items/:id - PUT - edit item in order
+    - orders/:orderId/items/:id - DELETE - delete item in order
+
+    - N:1 - order
+    - N:1 - ProductVariant
+- UserFavorite
+    - user_id: int, relation to user
+    - product_id: int, relation to product
+
+    - /favorites - GET - list all favorites product of user
+    - /favorites/:productId - POST - add product into favorites
+    - /favorites/:productId - DELETE - remove product from favorites
+
+    - M:N User-Product
