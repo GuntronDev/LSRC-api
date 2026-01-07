@@ -10,6 +10,6 @@ npm install
 ```
 ## Run server
 ```bash
-node index.js
+node ./src/index.js
 ```
-open server on localhost:3000
+open server on http://localhost:3000/web/
