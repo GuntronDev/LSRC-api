@@ -3,3 +3,13 @@
 ## Laser-cut products shop backend
 
 This project is backend for e/shop, which will sell laser-cut products. It is students project for the subject of "web backend", therefor it will not be actually used. 
+
+## Installation
+```bash
+npm install
+```
+## Run server
+```bash
+node index.js
+```
+open server on localhost:3000
