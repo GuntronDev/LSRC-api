@@ -5,7 +5,7 @@ info:
   description: This project is backend for e-shop, which will sell laser-cut products. It is students project for the subject of "web backend", therefor it will not be actually used. 
 
 servers:
-  - url: http://localhost:8000
+  - url: http://localhost:3000
     description: Local server
 
 components:
