@@ -1,5 +1,5 @@
 import express from "express";
-import {listFavorites, getUserFavorite, addFavorite, deleteFavorite} from "../controllers/favorites.controller";
+import {listFavorites, getUserFavorite, addFavorite, deleteFavorite} from "../controllers/favorites.controller.ts";
 
 const router = express.Router();
 

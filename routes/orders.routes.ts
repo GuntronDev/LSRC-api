@@ -1,5 +1,5 @@
 import express from "express";
-import {listUserOrders, createOrder, getOrder, getAllOrders, updateOrderStatus, deleteOrder, getOrderItem, listOrderItems, updateOrderItem, deleteOrderItem} from "../controllers/orders.controller";
+import {listUserOrders, createOrder, getOrder, getAllOrders, updateOrderStatus, deleteOrder, getOrderItem, listOrderItems, updateOrderItem, deleteOrderItem} from "../controllers/orders.controller.ts";
 
 const router = express.Router();
 

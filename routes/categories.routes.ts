@@ -1,5 +1,5 @@
 import express from "express";
-import {getCategory, createCategory, updateCategory, deleteCategory, listCategories, addProductToCategory, removeProductFromCategory} from "../controllers/categories.controller";
+import {getCategory, createCategory, updateCategory, deleteCategory, listCategories, addProductToCategory, removeProductFromCategory} from "../controllers/categories.controller.ts";
 
 const router = express.Router();
 

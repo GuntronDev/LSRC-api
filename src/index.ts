@@ -2,11 +2,11 @@ import express from "express";
 import cors from "cors";
 import swaggerUi from "swagger-ui-express";
 import YAML from "yamljs";
-import productRoutes from "../routes/products.routes.js";
-import authRoutes from "../routes/auth.routes.js";
-import categoriesRoutes from "../routes/categories.routes.js";
-import favoritesRoutes from "../routes/favorites.routes.js";
-import ordersRoutes from "../routes/orders.routes.js";
+import productRoutes from "../routes/products.routes.ts";
+import authRoutes from "../routes/auth.routes.ts";
+import categoriesRoutes from "../routes/categories.routes.ts";
+import favoritesRoutes from "../routes/favorites.routes.ts";
+import ordersRoutes from "../routes/orders.routes.ts";
 
 const app = express();
 const swaggerDocument = YAML.load("docs/openapi.yaml");
