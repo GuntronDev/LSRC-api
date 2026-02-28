@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import dotenv from "dotenv";
 import swaggerUi from "swagger-ui-express";
 import YAML from "yamljs";
 import productRoutes from "../routes/products.routes.ts";
@@ -8,6 +9,7 @@ import categoriesRoutes from "../routes/categories.routes.ts";
 import favoritesRoutes from "../routes/favorites.routes.ts";
 import ordersRoutes from "../routes/orders.routes.ts";
 
+dotenv.config()
 const app = express();
 const swaggerDocument = YAML.load("docs/openapi.yaml");
 
