@@ -1,2 +1,3 @@
 openapi.yaml - generated using AI (https://chatgpt.com/share/693454be-6fa0-8000-9454-d2093f04c984) [refined responce mistakes]
 schema.prisma - refined with ai https://chatgpt.com/share/69a20bea-7bf8-8000-bbc4-ecf7334c917b
+tui - generated using AI based on previous work; refined https://claude.ai/share/0f496897-607b-4062-9c2a-ff4ae0fae20d
