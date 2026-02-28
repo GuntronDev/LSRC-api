@@ -3,6 +3,10 @@ import cors from "cors";
 import swaggerUi from "swagger-ui-express";
 import YAML from "yamljs";
 import productRoutes from "../routes/products.routes.js";
+import authRoutes from "../routes/auth.routes.js";
+import categoriesRoutes from "../routes/categories.routes.js";
+import favoritesRoutes from "../routes/favorites.routes.js";
+import ordersRoutes from "../routes/orders.routes.js";
 
 const app = express();
 const swaggerDocument = YAML.load("docs/openapi.yaml");
@@ -13,6 +17,10 @@ app.use(express.json());
 app.use("/open-api", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 app.use("/products", productRoutes)
+app.use("/auth", authRoutes);
+app.use("/categories", categoriesRoutes);
+app.use("/favorites", favoritesRoutes);
+app.use("/orders", ordersRoutes);
 
 app.use("/web", express.static("client"));
 
