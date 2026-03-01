@@ -10,6 +10,6 @@ router.put("/:id", updateCategory);
 router.delete("/:id", deleteCategory);
 
 router.post("/:categoryId/products/:productId", addProductToCategory);
-router.delete("/:categoryId/products/:productId", addProductToCategory);
+router.delete("/:categoryId/products/:productId", removeProductFromCategory);
 
 export default router;

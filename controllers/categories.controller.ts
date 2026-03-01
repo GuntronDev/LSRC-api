@@ -60,9 +60,27 @@ export const deleteCategory = async (req: Request,res: Response) => {
 }
 
 export const addProductToCategory = async (req: Request,res: Response) => {
-    //TODO: IMPLEMENT
+    const categoryId = parseInt(req.params.categoryId as string);
+    const productId = parseInt(req.params.productId as string);
+    try{
+        const relation = await prisma.productCategory.create({
+            data: {categoryId: categoryId, productId: productId},
+        });
+        res.status(201).json(relation);
+    } catch(err : any){
+        res.status(500).json({error: err.message});
+    }
 }
 
 export const removeProductFromCategory = async (req: Request,res: Response) => {
-    //TODO: IMPLEMENT
+    const categoryId = parseInt(req.params.categoryId as string);
+    const productId = parseInt(req.params.productId as string);
+    try{
+        await prisma.productCategory.delete({
+            where: {productId_categoryId: {productId: productId, categoryId: categoryId}},
+        })
+        res.status(204).send();
+    } catch(err: any){
+        res.status(500).json({error: err.message});
+    }
 }
