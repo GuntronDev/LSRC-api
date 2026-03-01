@@ -49,7 +49,14 @@ export const updateCategory = async (req: Request,res: Response) => {
 }
 
 export const deleteCategory = async (req: Request,res: Response) => {
-    //TODO: IMPLEMENT
+    try{
+        await prisma.category.delete({
+            where: {id: parseInt(req.params.id as string)}
+        });
+        res.status(204).send();
+    } catch(err: any){
+        res.status(500).json({error: err.message});
+    }
 }
 
 export const addProductToCategory = async (req: Request,res: Response) => {

@@ -7,7 +7,7 @@ router.get("/", listCategories);
 router.post("/", createCategory);
 router.get("/:id", getCategory);
 router.put("/:id", updateCategory);
-router.delete(":id", deleteCategory);
+router.delete("/:id", deleteCategory);
 
 router.post("/:categoryId/products/:productId", addProductToCategory);
 router.delete("/:categoryId/products/:productId", addProductToCategory);
