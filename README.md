@@ -8,8 +8,19 @@ This project is backend for e/shop, which will sell laser-cut products. It is st
 ```bash
 npm install
 ```
+## Build
+```bash
+npm run build
+```
 ## Run server
 ```bash
-npm start
+npm run dev
+```
+## Run TUI
+```bash
+npm run dev
+
+npx tsx client/tui.ts 
 ```
 open server on http://localhost:3000/web/
+open open-api on http://localhost:3000/open-api/

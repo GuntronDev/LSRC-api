@@ -1,0 +1,106 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role{
+  user
+  admin
+}
+
+enum OrderStatus{
+  pending
+  paid
+  shipped
+}
+
+model User{
+  id  Int @id @default(autoincrement())
+  email String  @unique
+  password  String
+  role  Role  @default(user)
+
+  orders  Order[]
+  favoritedBy UserFavorite[]
+
+}
+
+model Product{
+  id  Int @id @default(autoincrement())
+  name  String
+  description String?
+  basePrice Decimal @db.Decimal(10,2)
+
+  variants  ProductVariant[]
+  categories  ProductCategory[]
+  favorites UserFavorite[]
+}
+
+model ProductVariant{
+  id  Int @id @default(autoincrement())
+  name  String
+  price Decimal @db.Decimal(10,2)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId Int
+  orderItems  OrderItem[]
+}
+
+model Category{
+  id  Int @id @default(autoincrement())
+  name  String  @unique
+
+  products  ProductCategory[]
+}
+
+model ProductCategory{
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId Int
+
+  category  Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  categoryId Int
+
+  @@id([productId, categoryId])
+}
+
+model Order{
+  id  Int @id @default(autoincrement())
+  status  OrderStatus @default(pending)
+  createdAt DateTime  @default(now())
+
+  user  User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int
+
+  items OrderItem[]
+}
+
+model OrderItem{
+  id  Int @id @default(autoincrement())
+  quantity  Int
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId Int
+
+  productVariant  ProductVariant  @relation(fields: [productVariantId], references: [id], onDelete: Restrict)
+  productVariantId  Int
+}
+
+model UserFavorite{
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId Int
+
+  @@id([userId, productId])
+}
