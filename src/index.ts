@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import dotenv from "dotenv";
 import swaggerUi from "swagger-ui-express";
 import YAML from "yamljs";
@@ -13,8 +14,12 @@ dotenv.config()
 const app = express();
 const swaggerDocument = YAML.load("docs/openapi.yaml");
 
-app.use(cors());
+app.use(cors({
+    origin: process.env.CLIENT_ORIGIN,
+    credentials: true,
+}));
 app.use(express.json());
+app.use(cookieParser());
 
 app.use("/open-api", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
