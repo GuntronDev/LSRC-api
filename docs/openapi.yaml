@@ -156,6 +156,36 @@ paths:
         '401':
           description: Invalid credentials
 
+  /auth/logout/:
+    post:
+      summary: Logout current user
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Logged out successfully
+        '401':
+          description: Not authenticated
+      
+  /auth/escalatePrivileges/:
+    patch:
+      summary: Escalate a user to admin role
+      parameters:
+        - name: email
+          in: query
+          required: true
+          schema:
+            type: string
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: User successfully escalated to admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
   /users/{id}:
     get:
       summary: Get user details
