@@ -68,30 +68,6 @@ export const login = async(req: Request,res: Response) => {
         res.status(500).json({error: err.message})
     }
 }
-//No need for this, delete when updateUser is implemeted
-export const escalatePrivileges = async(req: AuthenticatedRequest,res: Response) => {
-    //user query so that "@" doesnt break the req
-    const email = req.query.email as string;    
-    const caller = req.user;
-
-    if(!caller || caller.role !== "admin") return res.status(403).json({error: "Forbidden: admins only"});
-    if(!email) return res.status(403).json({message: "email is a required field"});
-    try{
-        const target = await prisma.user.findUnique({where: {email}})
-        if(!target) return res.status(404).json({message: "User not found", email});
-        if(target.role === "admin") return res.status(409).json({message: "User already is admin"});
-
-        const updated = await prisma.user.update({
-            where: {email},
-            data: {role: "admin"},
-            select: {id: true, email: true, role: true}
-        });
-        res.json({message: "User successfully escalated to admin", user: updated});
-    }
-    catch(err: any){
-        res.status(500).json({error: err.message});
-    }
-}
 export const logout = (req: Request, res: Response) => {
     res
     .clearCookie("token",{ httpOnly: true, secure: IS_PROD, sameSite: "lax" })

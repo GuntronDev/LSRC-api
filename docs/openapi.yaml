@@ -166,25 +166,6 @@ paths:
           description: Logged out successfully
         '401':
           description: Not authenticated
-      
-  /auth/escalatePrivileges/:
-    patch:
-      summary: Escalate a user to admin role
-      parameters:
-        - name: email
-          in: query
-          required: true
-          schema:
-            type: string
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: User successfully escalated to admin
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/User'
 
   /users/{id}:
     get:
@@ -208,28 +189,6 @@ paths:
           description: Forbidden — cannot view other user's details
         '404':
           description: User not found
-
-  /users:
-    get:
-      summary: Get user by email (admin only)
-      parameters:
-        - name: email
-          in: query
-          required: true
-          schema:
-            type: string
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: User details
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/User'
-        '404':
-          description: User not found
-
     put:
       summary: Edit user details
       parameters:
@@ -262,6 +221,28 @@ paths:
       responses:
         '204':
           description: User deleted
+
+  /users:
+    get:
+      summary: Get user by email (admin only)
+      parameters:
+        - name: email
+          in: query
+          required: true
+          schema:
+            type: string
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: User details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          description: User not found
+
   /users/me:
     get:
       summary: Get own profile
