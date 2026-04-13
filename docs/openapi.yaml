@@ -262,6 +262,20 @@ paths:
       responses:
         '204':
           description: User deleted
+  /users/me:
+    get:
+      summary: Get own profile
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Own user details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          description: User not found
 
   /products:
     get:

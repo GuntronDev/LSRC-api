@@ -15,7 +15,6 @@ export const getUser = async(req: AuthenticatedRequest, res: Response) =>{
             select: {id: true, email: true, role: true}
         });
         if(!user) return res.status(401).json({message: "User not found"});
-        if(caller.userId !== user.id && caller.role !== "admin") return res.status(403).json({message: "Cant get other users details"});
         return res.status(201).json(user);
     }
     if(email){
@@ -23,10 +22,21 @@ export const getUser = async(req: AuthenticatedRequest, res: Response) =>{
             where: {email},
             select: {id: true, email: true, role: true}
         });
-        if(!user) return res.status(404).json({message: "User not found"});
+        if(!user) return res.status(404).json({error: "User not found"});
         return res.status(200).json(user);
     }
     return res.status(400).json({error: "Id nor email provided"});
+};
+export const me = async(req: AuthenticatedRequest, res: Response) =>{
+    const caller = req.user!;
+
+    const user = await prisma.user.findUnique({
+        where: {id: caller.userId},
+        select: {id: true, email: true, role: true}
+    });
+    if(!user) return res.status(404).json({error: "User not found"});
+
+    return res.status(200).json(user);
 };
 export const updateUser = async(req: Request, res: Request) =>{
     //TODO: IMPLEMENT

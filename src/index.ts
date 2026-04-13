@@ -33,4 +33,4 @@ app.use("/users", userRoutes);
 
 app.use("/web", express.static("client"));
 
-app.listen(3000, () => console.log("http://localhost:3000/web/"));
+app.listen(3000, () => console.log("http://localhost:3000/open-api/"));
