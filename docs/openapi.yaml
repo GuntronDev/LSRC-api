@@ -188,7 +188,7 @@ paths:
 
   /users/{id}:
     get:
-      summary: Get user details
+      summary: Get user details by ID
       parameters:
         - name: id
           in: path
@@ -204,6 +204,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
+        '403':
+          description: Forbidden — cannot view other user's details
+        '404':
+          description: User not found
+
+  /users:
+    get:
+      summary: Get user by email (admin only)
+      parameters:
+        - name: email
+          in: query
+          required: true
+          schema:
+            type: string
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: User details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          description: User not found
 
     put:
       summary: Edit user details

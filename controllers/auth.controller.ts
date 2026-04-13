@@ -3,7 +3,6 @@ import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
 import { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { error } from "node:console";
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const IS_PROD = process.env.NODE_ENV === "production";
@@ -69,6 +68,7 @@ export const login = async(req: Request,res: Response) => {
         res.status(500).json({error: err.message})
     }
 }
+//No need for this, delete when updateUser is implemeted
 export const escalatePrivileges = async(req: AuthenticatedRequest,res: Response) => {
     //user query so that "@" doesnt break the req
     const email = req.query.email as string;    

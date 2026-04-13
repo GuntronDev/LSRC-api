@@ -9,6 +9,7 @@ import authRoutes from "../routes/auth.routes.ts";
 import categoriesRoutes from "../routes/categories.routes.ts";
 import favoritesRoutes from "../routes/favorites.routes.ts";
 import ordersRoutes from "../routes/orders.routes.ts";
+import userRoutes from "../routes/users.routes.ts";
 
 dotenv.config()
 const app = express();
@@ -28,6 +29,7 @@ app.use("/auth", authRoutes);
 app.use("/categories", categoriesRoutes);
 app.use("/favorites", favoritesRoutes);
 app.use("/orders", ordersRoutes);
+app.use("/users", userRoutes);
 
 app.use("/web", express.static("client"));
 
