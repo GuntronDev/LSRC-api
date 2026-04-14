@@ -144,7 +144,32 @@ export const getOrderItem = async (req: AuthenticatedRequest,res: Response) => {
 }
 
 export const updateOrderItem = async (req: AuthenticatedRequest,res: Response) => {
-    //TODO: IMPLEMENT
+    const {quantity, productVariantId} = req.body;
+    const orderId = parseInt(req.params.orderId as string);
+    const itemId = parseInt(req.params.id as string);
+    try{
+        const order = await prisma.order.findUnique({where: { id: orderId}});
+        if(!order) return res.status(404).json({error: "Error not found"});
+
+        const data: Record<string, any> = {};
+        if(quantity !== undefined) data.quantity = quantity;
+        if(productVariantId !== undefined){
+            const existingVariant = await prisma.user.findUnique({where: {id: productVariantId}});
+            if(!existingVariant) return res.status(404).json({error: "ProductVariant not found"});
+            data.productVariantId = productVariantId
+        }
+
+        if(Object.keys(data).length === 0) return res.status(400).json({error: "No feilds to update"});
+
+        const item = await prisma.orderItem.update({
+            where: {id: itemId},
+            data,
+            include: {productVariant: {include: {product: true}}}
+        });
+        res.status(200).json(item);
+    }catch(err: any){
+        res.status(500).json({error: err.message});
+    }
 }
 
 export const deleteOrderItem = async (req: AuthenticatedRequest,res: Response) => {
