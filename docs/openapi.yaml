@@ -100,7 +100,7 @@ components:
           type: integer
         order_id:
           type: integer
-        product_variant_id:
+        productVariantId:
           type: integer
         quantity:
           type: integer

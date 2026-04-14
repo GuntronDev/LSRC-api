@@ -96,7 +96,7 @@ export const deleteOrder = async (req: AuthenticatedRequest,res: Response) => {
 }
 
 // ORDER ITEMS
-export const listOrderItems = async (req: Request,res: Response) => {
+export const listOrderItems = async (req: AuthenticatedRequest,res: Response) => {
     const orderId = parseInt(req.params.orderId as string);
     try{
         const order = await prisma.order.findUnique({
@@ -109,15 +109,34 @@ export const listOrderItems = async (req: Request,res: Response) => {
         res.status(500).json({error: err.message});
     }
 }
+export const addOrderItem = async(req: AuthenticatedRequest, res: Response) => {
+    const {productVariantId, quantity} = req.body;
+    if(!productVariantId) return res.status(400).json({error: "Product variant id is required field"});
+    if(!quantity || quantity < 1) return res.status(400).json({error: "Quantity is required field"});
 
-export const getOrderItem = async (req: Request,res: Response) => {
+    try{
+        const orderId = parseInt(req.params.orderId as string);
+        const order = await prisma.order.findUnique({where: {id: orderId}});
+        if(!order) return res.status(404).json({error: "Order not found"});
+        if(order.status !== "pending") return res.status(409).json({error: "Can only add items to order in status pending"});
+        const item = await prisma.orderItem.create({
+            data: {orderId, productVariantId, quantity},
+            include: {productVariant: {include: {product:true}}},
+        });
+        res.status(201).json(item);
+    }catch(err: any){
+        res.status(500).json({error: err.message});
+    }
+}
+
+export const getOrderItem = async (req: AuthenticatedRequest,res: Response) => {
     //TODO: IMPLEMENT
 }
 
-export const updateOrderItem = async (req: Request,res: Response) => {
+export const updateOrderItem = async (req: AuthenticatedRequest,res: Response) => {
     //TODO: IMPLEMENT
 }
 
-export const deleteOrderItem = async (req: Request,res: Response) => {
+export const deleteOrderItem = async (req: AuthenticatedRequest,res: Response) => {
     //TODO: IMPLEMENT
 }
