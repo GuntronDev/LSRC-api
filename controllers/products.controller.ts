@@ -78,7 +78,14 @@ export const updateProduct = async (req: AuthenticatedRequest,res: Response) => 
 }
 
 export const deleteProduct = async (req: AuthenticatedRequest,res: Response) => {
-    //TODO: IMPLEMENT
+    try{
+        await prisma.product.delete({
+            where: {id: parseInt(req.params.id as string)},
+        });
+        res.status(204).send();
+    } catch(err: any){
+        res.status(500).json({error: err.message});
+    }
 }
 //VARIANTS
 export const listVariants = async (req: Request,res: Response) => {
