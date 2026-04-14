@@ -684,6 +684,30 @@ paths:
           description: Order item added
 
   /orders/{orderId}/items/{id}:
+    get:
+      summary: Get a single order item
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Order item details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderItem'
+        '404':
+          description: Order item not found
     put:
       summary: Edit item in order
       parameters:
