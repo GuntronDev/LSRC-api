@@ -1,6 +1,7 @@
 import prisma from "../prisma/prismaClient.ts";
 import { Request, Response } from "express";
 import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
+import { error } from "node:console";
 
 export const getAllOrders = async (req: AuthenticatedRequest,res: Response) => {
     try{
@@ -41,7 +42,25 @@ export const createOrder = async (req: AuthenticatedRequest,res: Response) => {
 }
 
 export const getOrder = async (req: AuthenticatedRequest,res: Response) => {
-    //TODO: IMPLEMENT
+    const orderId = parseInt(req.params.id as string);
+
+    try{
+        const order = await prisma.order.findUnique({
+            where: {id: orderId},
+            include:{
+                user: {select: {id: true, email: true}},
+                items:{
+                    include:{
+                        productVariant:{include: {product: true}},
+                    }
+                }
+            }
+        });
+        if(!order) return res.status(404).json({error: "Order not found"});
+        res.status(200).json(order);
+    }catch(err: any){
+        res.status(500).json({error: err.message});
+    }
 }
 
 export const updateOrderStatus = async (req: AuthenticatedRequest,res: Response) => {

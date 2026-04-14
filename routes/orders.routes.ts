@@ -12,10 +12,10 @@ router.get("/:id", authenticate, getOrder);
 router.put("/:id", authenticate, requireAdmin, updateOrderStatus);
 router.delete("/:id", authenticate, requireAdmin, deleteOrder);
 
-router.get("/:orderId/items", listOrderItems);
-router.get("/:orderId/items/:id", getOrderItem);
-router.put("/:orderId/items/:id", updateOrderItem);
-router.delete("/:orderId/items/:id", deleteOrderItem);
+router.get("/:orderId/items", authenticate, listOrderItems);
+router.get("/:orderId/items/:id", authenticate, getOrderItem);
+router.put("/:orderId/items/:id", authenticate, updateOrderItem);
+router.delete("/:orderId/items/:id", authenticate, deleteOrderItem);
 
 export default router;
 
