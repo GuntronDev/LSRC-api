@@ -73,6 +73,20 @@ export const updateUser = async(req: AuthenticatedRequest, res: Response) =>{
         res.status(500).json({error: err.message});
     }
 };
-export const deleteUser = async(req: Request, res: Request) =>{
-    //TODO: IMPLEMENT
+export const deleteUser = async(req: AuthenticatedRequest, res: Response) =>{
+    const {id} = req.params;
+    const caller = req.user!;
+
+    if(caller.role !== "admin" && caller.userId !== parseInt(id as string)) return res.status(403).json({error: "Access denied"});
+
+    try{
+        await prisma.user.delete({where: {id: parseInt(id as string)}});
+
+        if(caller.userId === parseInt(id as string)) res.clearCookie("token", {httpOnly: true, sameSite: "lax"});
+
+        res.status(204).send();
+
+    } catch(err: any){
+        return res.status(500).json({err: err.message});
+    }
 };
