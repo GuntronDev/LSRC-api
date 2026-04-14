@@ -3,7 +3,17 @@ import { Request, Response } from "express";
 import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
 
 export const listFavorites = async (req: AuthenticatedRequest,res: Response) => {
-    //TODO: IMPLEMENT
+    try{
+        const userId = req.user?.userId!;
+
+        const favorites = await prisma.userFavorite.findMany({
+            where: {userId},
+            include: {product: {include: {variants: true}}}
+        });
+        res.json(favorites.map((f) => f.product));
+    } catch(err: any){
+        res.status(500).json({error: err.message});
+    }
 }
 
 export const getUserFavorite = async (req: AuthenticatedRequest,res: Response) => {
