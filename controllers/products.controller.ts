@@ -132,5 +132,18 @@ export const updateVariant = async (req: AuthenticatedRequest,res: Response) => 
 }
 
 export const deleteVariant = async (req: AuthenticatedRequest,res: Response) => {
-    //TODO: IMPLEMENT
+    const productId = parseInt(req.params.productId as string);
+
+    const id = parseInt(req.params.id as string);
+    try{
+        const existing = await prisma.productVariant.findUnique({where: {id}});
+        if(!existing) return res.status(404).json({error: "Variant not found"});
+        if(existing.productId !== productId) return res.status(404).json({error: "Variant not ofund for this product"});
+
+        await prisma.productVariant.delete({where: {id}});
+        res.status(204).send();
+
+    } catch(err: any){
+        res.status(500).json({error: err.message});
+    }
 }
