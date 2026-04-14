@@ -93,7 +93,23 @@ export const listVariants = async (req: Request,res: Response) => {
 }
 
 export const createVariant = async (req: AuthenticatedRequest,res: Response) => {
-    //TODO: IMPLEMENT
+    const productId = parseInt(req.params.productId as string);
+    const {name, price} = req.body;
+
+    if(name == undefined || price == undefined) return res.status(400).json({error: "Name and price are required"});
+
+    try{    
+        const product = await prisma.product.findUnique({where: {id: productId}});
+        if(!product) return res.status(404).json({error: "Product not found"});
+
+        const variant = await prisma.productVariant.create({
+            data: {name, price, productId},
+        });
+        res.status(201).json(variant);
+
+    } catch(err: any){
+        res.status(500).json({error: err.message});
+    }
 }
 
 export const updateVariant = async (req: AuthenticatedRequest,res: Response) => {
