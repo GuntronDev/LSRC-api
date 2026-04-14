@@ -64,7 +64,22 @@ export const getOrder = async (req: AuthenticatedRequest,res: Response) => {
 }
 
 export const updateOrderStatus = async (req: AuthenticatedRequest,res: Response) => {
-    //TODO: IMPLEMENT
+    const orderId = parseInt(req.params.id as string);
+    const {status} = req.body;
+
+    const validStatuses =["pending", "paid", "shipped"];
+
+    if(!status || !validStatuses.includes(status)) return res.status(400).json({error: "Not valid status"});
+
+    try{
+        const order = await prisma.order.update({
+            where: {id: orderId},
+            data: {status},
+        });
+        res.status(200).json(order);
+    }catch(err: any){
+        return res.status(500).json({error: err.message});
+    }
 }
 
 export const deleteOrder = async (req: AuthenticatedRequest,res: Response) => {
