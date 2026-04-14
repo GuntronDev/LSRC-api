@@ -3,10 +3,18 @@ import { Request, Response } from "express";
 import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
 
 export const getAllOrders = async (req: AuthenticatedRequest,res: Response) => {
-    
+    try{
+        const orders = await prisma.order.findMany({
+            include: {user: {select: {id:true, email: true}}, items: true},
+            orderBy: {createdAt: "asc"},
+        });
+        res.status(200).json(orders)
+    }catch(err: any){
+        res.status(500).json({error: err.message});
+    }
 }
 
-export const listUserOrders = async (req: Request,res: Response) => {
+export const listUserOrders = async (req: AuthenticatedRequest,res: Response) => {
     //TODO: IMPLEMENT
 }
 
@@ -21,15 +29,15 @@ export const createOrder = async (req: AuthenticatedRequest,res: Response) => {
     }
 }
 
-export const getOrder = async (req: Request,res: Response) => {
+export const getOrder = async (req: AuthenticatedRequest,res: Response) => {
     //TODO: IMPLEMENT
 }
 
-export const updateOrderStatus = async (req: Request,res: Response) => {
+export const updateOrderStatus = async (req: AuthenticatedRequest,res: Response) => {
     //TODO: IMPLEMENT
 }
 
-export const deleteOrder = async (req: Request,res: Response) => {
+export const deleteOrder = async (req: AuthenticatedRequest,res: Response) => {
     //TODO: IMPLEMENT
 }
 
