@@ -1,18 +1,19 @@
 import express from "express";
 import {listUserOrders, createOrder, getOrder, getAllOrders, updateOrderStatus, deleteOrder, getOrderItem, listOrderItems, updateOrderItem, deleteOrderItem} from "../controllers/orders.controller.ts";
+import { authenticate, requireAdmin } from "../middlewares/Auth.middleware.ts";
 
 const router = express.Router();
 
-router.get("/", getAllOrders);
-router.post("/", createOrder);
-router.get("/:id", getOrder);
-router.put("/:id", updateOrderStatus);
-router.delete("/:id", deleteOrder);
+router.get("/", authenticate, requireAdmin, getAllOrders);
+router.post("/", authenticate, createOrder);
+router.get("/:id", authenticate, getOrder);
+router.put("/:id", authenticate, requireAdmin, updateOrderStatus);
+router.delete("/:id", authenticate, requireAdmin, deleteOrder);
 
 router.get("/orderId/items", listOrderItems);
 router.get("/:orderId/items/:id", getOrderItem);
 router.put("/:orderId/items/:id", updateOrderItem);
-router.delete("/:orderId/items/:id", deleteOrder);
+router.delete("/:orderId/items/:id", deleteOrderItem);
 
 export default router;
 

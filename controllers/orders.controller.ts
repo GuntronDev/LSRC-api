@@ -1,20 +1,28 @@
 import prisma from "../prisma/prismaClient.ts";
 import { Request, Response } from "express";
+import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
+
+export const getAllOrders = async (req: AuthenticatedRequest,res: Response) => {
+    
+}
 
 export const listUserOrders = async (req: Request,res: Response) => {
     //TODO: IMPLEMENT
 }
 
-export const createOrder = async (req: Request,res: Response) => {
-    //TODO: IMPLEMENT
+export const createOrder = async (req: AuthenticatedRequest,res: Response) => {
+    try{
+        const userId = req.user?.userId!;
+
+        const order = await prisma.order.create({data: {userId, status: "pending"}});
+        res.status(201).json(order);
+    }catch(err: any){
+        res.status(500).json({error: err.message});
+    }
 }
 
 export const getOrder = async (req: Request,res: Response) => {
     //TODO: IMPLEMENT
-}
-
-export const getAllOrders = async (req: Request,res: Response) => {
-    // TODO: IMPLEMENT
 }
 
 export const updateOrderStatus = async (req: Request,res: Response) => {

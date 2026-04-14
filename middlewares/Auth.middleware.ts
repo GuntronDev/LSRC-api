@@ -18,7 +18,7 @@ export const authenticate = (req: AuthenticatedRequest, res: Response, next: Nex
         req.user = payload;
         next();
     }
-    catch{
+    catch(err: any){
         return res.status(401).json({error: "Invalid or expired session"})
     }
 };
