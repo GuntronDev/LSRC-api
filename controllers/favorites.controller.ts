@@ -1,18 +1,32 @@
 import prisma from "../prisma/prismaClient.ts";
 import { Request, Response } from "express";
+import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
 
-export const listFavorites = async (req: Request,res: Response) => {
+export const listFavorites = async (req: AuthenticatedRequest,res: Response) => {
     //TODO: IMPLEMENT
 }
 
-export const getUserFavorite = async (req: Request,res: Response) => {
+export const getUserFavorite = async (req: AuthenticatedRequest,res: Response) => {
     //TODO : IMPLEMENT
 }
 
-export const addFavorite = async (req: Request,res: Response) => {
-    //TODO: IMPLEMENT
+export const addFavorite = async (req: AuthenticatedRequest,res: Response) => {
+    try{
+        const userId = req.user?.userId!;
+        const productId = parseInt(req.params.productId as string);
+
+        const product = await prisma.product.findUnique({where: {id: productId}});
+        if (!product) return res.status(404).json({error: "Product not found"})
+
+        const favorite = await prisma.userFavorite.create({
+            data: {userId, productId},
+        });
+res.status(201).json(favorite);
+    } catch(err: any){
+        res.status(500).json({error: err.message})
+    }
 }
 
-export const deleteFavorite = async (req: Request,res: Response) => {
+export const deleteFavorite = async (req: AuthenticatedRequest,res: Response) => {
     //TODO: IMPLEMENT
 }
