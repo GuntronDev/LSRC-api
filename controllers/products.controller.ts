@@ -128,7 +128,34 @@ export const createVariant = async (req: AuthenticatedRequest,res: Response) => 
 }
 
 export const updateVariant = async (req: AuthenticatedRequest,res: Response) => {
-    //TODO: IMPLEMENT
+    const productId = parseInt(req.params.productId as string);
+    const id = parseInt(req.params.id as string);
+    const{name, price} = req.body;
+
+    const data: Record<string, any> = {};
+
+    if(name !== undefined){
+        const existingVarinant = await prisma.productVariant.findUnique({where: {name}});
+        if(existingVarinant && existingVarinant.id !== parseInt(req.params.id as string)) return res.status(409).json({error: "Variant name already in use"});
+        data.name = name;
+    }
+    if (price !== undefined){
+        if(isNaN(parseFloat(price as string)) || parseFloat(price as string) <= 0) return res.status(400).json({error: "Invalid price"})
+        data.price = price;
+    }
+
+    if(Object.keys(data).length === 0) return res.status(400).json({error: "No fields to update"});
+
+    try{
+        const variant = await prisma.productVariant.update({
+            where: {id},
+            data,
+            select: {id: true, name: true, price: true},
+        });
+        res.status(200).json(variant);
+    }catch(err: any){
+        res.status(500).json({error: err.message});
+    }
 }
 
 export const deleteVariant = async (req: AuthenticatedRequest,res: Response) => {
