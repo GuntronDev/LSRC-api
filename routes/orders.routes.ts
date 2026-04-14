@@ -4,13 +4,15 @@ import { authenticate, requireAdmin } from "../middlewares/Auth.middleware.ts";
 
 const router = express.Router();
 
+router.get("/me", authenticate, listUserOrders);
+
 router.get("/", authenticate, requireAdmin, getAllOrders);
 router.post("/", authenticate, createOrder);
 router.get("/:id", authenticate, getOrder);
 router.put("/:id", authenticate, requireAdmin, updateOrderStatus);
 router.delete("/:id", authenticate, requireAdmin, deleteOrder);
 
-router.get("/orderId/items", listOrderItems);
+router.get("/:orderId/items", listOrderItems);
 router.get("/:orderId/items/:id", getOrderItem);
 router.put("/:orderId/items/:id", updateOrderItem);
 router.delete("/:orderId/items/:id", deleteOrderItem);

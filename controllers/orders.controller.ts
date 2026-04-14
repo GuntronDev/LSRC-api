@@ -15,7 +15,18 @@ export const getAllOrders = async (req: AuthenticatedRequest,res: Response) => {
 }
 
 export const listUserOrders = async (req: AuthenticatedRequest,res: Response) => {
-    //TODO: IMPLEMENT
+    try{
+        const userId = req.user?.userId!;
+
+        const orders = await prisma.order.findMany({
+            where: {userId},
+            include: {items: {include: {productVariant: true}}},
+            orderBy: {createdAt: "asc"}
+        });
+        res.status(200).json(orders);
+    }catch(err:any){
+        res.status(500).json({error: err.message});
+    }
 }
 
 export const createOrder = async (req: AuthenticatedRequest,res: Response) => {
