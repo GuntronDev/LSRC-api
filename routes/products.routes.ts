@@ -6,13 +6,13 @@ const router = express.Router();
 
 router.get("/", listProducts);
 router.post("/", authenticate, requireAdmin, createProduct);
-router.put("/:id", updateProduct);
+router.put("/:id", authenticate, requireAdmin, updateProduct);
 router.get("/:id", getProduct);
-router.delete("/:id", deleteProduct);
+router.delete("/:id", authenticate, requireAdmin, deleteProduct);
 
 router.get("/:productId/variants", listVariants);
-router.post("/:productId/variants", createVariant);
-router.put("/:productsId/variants/:id", updateVariant);
-router.delete("/:productId/variants/:id", deleteVariant);
+router.post("/:productId/variants", authenticate, requireAdmin, createVariant);
+router.put("/:productsId/variants/:id", authenticate, requireAdmin, updateVariant);
+router.delete("/:productId/variants/:id", authenticate, requireAdmin, deleteVariant);
 
 export default router;

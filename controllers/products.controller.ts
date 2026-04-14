@@ -1,5 +1,6 @@
 import prisma from "../prisma/prismaClient.ts"
 import { Request, Response } from "express";
+import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
 
 // PRODUCTS
 export const listProducts = async (req: Request,res: Response) => {
@@ -30,31 +31,68 @@ export const createProduct = async (req: Request,res: Response) => {
     }
 }
 
-export const updateProduct = async (req: Request,res: Response) => {
-    //TODO: IMPLEMENT
-}
-
-export const deleteProduct = async (req: Request,res: Response) => {
-    //TODO: IMPLEMENT
-}
-
 export const getProduct = async (req: Request,res: Response) => {
-    //TODO: IMPLEMENT
+    try{
+        const product = await prisma.product.findUnique({
+            where: {id: parseInt(req.params.id as string)},
+            include:{
+                variants: true,
+                categories: {include: {category: true}},
+            },
+        });
+        if(!product) return res.status(404).json({error: "Product not found"});
+        res.json(product);
+    } catch(err: any){
+        res.status(500).json({error: err.message});
+    }
 }
 
+export const updateProduct = async (req: AuthenticatedRequest,res: Response) => {
+    const{name, description, basePrice} = req.body;
+
+    const data: Record<string, any> = {};
+
+    if(name !== undefined){
+        const existingProduct = await prisma.product.findUnique({where: {name}});
+        if(existingProduct && existingProduct.id !== parseInt(req.params.id as string)) return res.status(409).json({error: "Product name already in use"});
+        data.name = name;
+    }
+    if(description !== undefined) data.description = description;
+    if (basePrice !== undefined){
+        if(isNaN(parseFloat(basePrice as string)) || parseFloat(basePrice as string) <= 0) return res.status(400).json({error: "Invalid basePrice"})
+        data.basePrice = basePrice;
+    }
+
+    if(Object.keys(data).length === 0) return res.status(400).json({error: "No fields to update"});
+
+    try{
+        const product = await prisma.product.update({
+            where: {id: parseInt(req.params.id as string)},
+            data,
+            select: {id: true, name: true, description: true, basePrice: true},
+        });
+        res.status(200).json(product);
+    }catch(err: any){
+        res.status(500).json({error: err.message});
+    }
+}
+
+export const deleteProduct = async (req: AuthenticatedRequest,res: Response) => {
+    //TODO: IMPLEMENT
+}
 //VARIANTS
 export const listVariants = async (req: Request,res: Response) => {
     //TODO: IMPLEMENT
 }
 
-export const createVariant = async (req: Request,res: Response) => {
+export const createVariant = async (req: AuthenticatedRequest,res: Response) => {
     //TODO: IMPLEMENT
 }
 
-export const updateVariant = async (req: Request,res: Response) => {
+export const updateVariant = async (req: AuthenticatedRequest,res: Response) => {
     //TODO: IMPLEMENT
 }
 
-export const deleteVariant = async (req: Request,res: Response) => {
+export const deleteVariant = async (req: AuthenticatedRequest,res: Response) => {
     //TODO: IMPLEMENT
 }
