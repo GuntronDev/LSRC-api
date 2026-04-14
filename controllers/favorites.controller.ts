@@ -10,14 +10,27 @@ export const listFavorites = async (req: AuthenticatedRequest,res: Response) => 
             where: {userId},
             include: {product: {include: {variants: true}}}
         });
-        res.json(favorites.map((f) => f.product));
+        res.status(200).json(favorites.map((f) => f.product));
     } catch(err: any){
         res.status(500).json({error: err.message});
     }
 }
 
 export const getUserFavorite = async (req: AuthenticatedRequest,res: Response) => {
-    //TODO : IMPLEMENT
+    try{
+        const userId = parseInt(req.params.userId as string);
+
+        const user = await prisma.user.findUnique({where: {id: userId}});
+        if(!user) return res.status(404).json({error: "User not found"});
+
+        const favorites = await prisma.userFavorite.findMany({
+            where: {userId},
+            include: {product: {include: {variants: true}}}
+        });
+        res.status(200).json(favorites.map((f) => f.product));
+    } catch(err: any){
+        res.status(500).json({error: err.message});
+    }
 }
 
 export const addFavorite = async (req: AuthenticatedRequest,res: Response) => {

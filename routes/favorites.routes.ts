@@ -5,7 +5,7 @@ import { authenticate, requireAdmin} from "../middlewares/Auth.middleware.ts";
 const router = express.Router();
 
 router.get("/", authenticate, listFavorites);
-router.get("/:userId", authenticate, requireAdmin, getUserFavorite);
+router.get("/user/:userId", authenticate, requireAdmin, getUserFavorite);
 router.post("/:productId", authenticate, addFavorite);
 router.delete("/:productId", authenticate, deleteFavorite);
 
