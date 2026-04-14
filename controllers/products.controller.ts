@@ -1,6 +1,7 @@
 import prisma from "../prisma/prismaClient.ts"
 import { Request, Response } from "express";
 import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
+import { error } from "node:console";
 
 // PRODUCTS
 export const listProducts = async (req: Request,res: Response) => {
@@ -89,7 +90,18 @@ export const deleteProduct = async (req: AuthenticatedRequest,res: Response) => 
 }
 //VARIANTS
 export const listVariants = async (req: Request,res: Response) => {
-    //TODO: IMPLEMENT
+    const productId = parseInt(req.params.productId as string);
+    try{
+        const product = await prisma.product.findUnique({where: {id: productId}});
+
+        if(!product) return res.status(404).json({error: "Product not found"});
+
+        const variants = await prisma.productVariant.findMany({where: { productId: productId}});
+
+        res.status(200).json(variants);
+    } catch(err: any){
+        res.status(500).json({error: err.message})
+    }
 }
 
 export const createVariant = async (req: AuthenticatedRequest,res: Response) => {
@@ -97,6 +109,9 @@ export const createVariant = async (req: AuthenticatedRequest,res: Response) => 
     const {name, price} = req.body;
 
     if(name == undefined || price == undefined) return res.status(400).json({error: "Name and price are required"});
+
+    const existingVarinant = await prisma.productVariant.findUnique({where: {name}});
+        if(existingVarinant && existingVarinant.id !== parseInt(req.params.id as string)) return res.status(409).json({error: "Variant name already in use"});
 
     try{    
         const product = await prisma.product.findUnique({where: {id: productId}});
