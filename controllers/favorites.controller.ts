@@ -51,5 +51,18 @@ res.status(201).json(favorite);
 }
 
 export const deleteFavorite = async (req: AuthenticatedRequest,res: Response) => {
-    //TODO: IMPLEMENT
+    try{
+        const userId = req.user?.userId!;
+        
+        const productId = parseInt(req.params.productId as string);
+        const product = await prisma.product.findUnique({where: {id: productId}});
+        if (!product) return res.status(404).json({error: "Product not found"})
+
+        await prisma.userFavorite.delete({
+            where:{userId_productId: {userId, productId}}
+        });
+        res.status(204).send();
+    } catch(err: any){
+        res.status(500).json({error: err.massage});
+    }
 }
