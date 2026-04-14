@@ -83,7 +83,16 @@ export const updateOrderStatus = async (req: AuthenticatedRequest,res: Response)
 }
 
 export const deleteOrder = async (req: AuthenticatedRequest,res: Response) => {
-    //TODO: IMPLEMENT
+    const orderId = parseInt(req.params.id as string);
+    try{
+        const order = await prisma.order.findUnique({where: {id: orderId}});
+        if(!order) return res.status(404).json({error: "Order not found"});
+
+        await prisma.order.delete({ where: {id: orderId}});
+        res.status(204).send();
+    }catch(err: any){
+        return res.status(500).json({error: err.message});
+    }
 }
 
 // ORDER ITEMS
