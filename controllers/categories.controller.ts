@@ -1,5 +1,6 @@
 import prisma from "../prisma/prismaClient.ts";
 import { Request, Response } from "express";
+import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
 
 export const listCategories = async (req: Request,res: Response) => {
     try {
@@ -23,7 +24,7 @@ export const getCategory = async (req: Request,res: Response) => {
   }
 }
 
-export const createCategory = async (req: Request,res: Response) => {
+export const createCategory = async (req: AuthenticatedRequest,res: Response) => {
     const { name } = req.body;
     if (!name) return res.status(400).json({ error: "Name is required" });
     try {
@@ -34,7 +35,7 @@ export const createCategory = async (req: Request,res: Response) => {
 }
 }
 
-export const updateCategory = async (req: Request,res: Response) => {
+export const updateCategory = async (req: AuthenticatedRequest,res: Response) => {
     const {name} = req.body;
     try{
         const category = await prisma.category.update({
@@ -48,7 +49,7 @@ export const updateCategory = async (req: Request,res: Response) => {
     }
 }
 
-export const deleteCategory = async (req: Request,res: Response) => {
+export const deleteCategory = async (req: AuthenticatedRequest,res: Response) => {
     try{
         await prisma.category.delete({
             where: {id: parseInt(req.params.id as string)}

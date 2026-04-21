@@ -19,3 +19,6 @@ build/
 # Coverage
 coverage/
 /src/generated/prisma
+
+# Dev notes
+usefull-bash-programs.txt

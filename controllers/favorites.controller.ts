@@ -1,18 +1,68 @@
 import prisma from "../prisma/prismaClient.ts";
 import { Request, Response } from "express";
+import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
 
-export const listFavorites = async (req: Request,res: Response) => {
-    //TODO: IMPLEMENT
+export const listFavorites = async (req: AuthenticatedRequest,res: Response) => {
+    try{
+        const userId = req.user?.userId!;
+
+        const favorites = await prisma.userFavorite.findMany({
+            where: {userId},
+            include: {product: {include: {variants: true}}}
+        });
+        res.status(200).json(favorites.map((f) => f.product));
+    } catch(err: any){
+        res.status(500).json({error: err.message});
+    }
 }
 
-export const getUserFavorite = async (req: Request,res: Response) => {
-    //TODO : IMPLEMENT
+export const getUserFavorite = async (req: AuthenticatedRequest,res: Response) => {
+    try{
+        const userId = parseInt(req.params.userId as string);
+
+        const user = await prisma.user.findUnique({where: {id: userId}});
+        if(!user) return res.status(404).json({error: "User not found"});
+
+        const favorites = await prisma.userFavorite.findMany({
+            where: {userId},
+            include: {product: {include: {variants: true}}}
+        });
+        res.status(200).json(favorites.map((f) => f.product));
+    } catch(err: any){
+        res.status(500).json({error: err.message});
+    }
 }
 
-export const addFavorite = async (req: Request,res: Response) => {
-    //TODO: IMPLEMENT
+export const addFavorite = async (req: AuthenticatedRequest,res: Response) => {
+    try{
+        const userId = req.user?.userId!;
+        const productId = parseInt(req.params.productId as string);
+
+        const product = await prisma.product.findUnique({where: {id: productId}});
+        if (!product) return res.status(404).json({error: "Product not found"})
+
+        const favorite = await prisma.userFavorite.create({
+            data: {userId, productId},
+        });
+res.status(201).json(favorite);
+    } catch(err: any){
+        res.status(500).json({error: err.message})
+    }
 }
 
-export const deleteFavorite = async (req: Request,res: Response) => {
-    //TODO: IMPLEMENT
+export const deleteFavorite = async (req: AuthenticatedRequest,res: Response) => {
+    try{
+        const userId = req.user?.userId!;
+        
+        const productId = parseInt(req.params.productId as string);
+        const product = await prisma.product.findUnique({where: {id: productId}});
+        if (!product) return res.status(404).json({error: "Product not found"})
+
+        await prisma.userFavorite.delete({
+            where:{userId_productId: {userId, productId}}
+        });
+        res.status(204).send();
+    } catch(err: any){
+        res.status(500).json({error: err.massage});
+    }
 }

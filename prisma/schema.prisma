@@ -37,7 +37,7 @@ model User{
 
 model Product{
   id  Int @id @default(autoincrement())
-  name  String
+  name  String @unique
   description String?
   basePrice Decimal @db.Decimal(10,2)
 
@@ -48,7 +48,7 @@ model Product{
 
 model ProductVariant{
   id  Int @id @default(autoincrement())
-  name  String
+  name  String @unique
   price Decimal @db.Decimal(10,2)
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)

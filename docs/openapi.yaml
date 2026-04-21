@@ -100,7 +100,7 @@ components:
           type: integer
         order_id:
           type: integer
-        product_variant_id:
+        productVariantId:
           type: integer
         quantity:
           type: integer
@@ -156,9 +156,20 @@ paths:
         '401':
           description: Invalid credentials
 
+  /auth/logout/:
+    post:
+      summary: Logout current user
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Logged out successfully
+        '401':
+          description: Not authenticated
+
   /users/{id}:
     get:
-      summary: Get user details
+      summary: Get user details by ID
       parameters:
         - name: id
           in: path
@@ -174,7 +185,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
-
+        '403':
+          description: Forbidden — cannot view other user's details
+        '404':
+          description: User not found
     put:
       summary: Edit user details
       parameters:
@@ -207,6 +221,42 @@ paths:
       responses:
         '204':
           description: User deleted
+
+  /users:
+    get:
+      summary: Get user by email (admin only)
+      parameters:
+        - name: email
+          in: query
+          required: true
+          schema:
+            type: string
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: User details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          description: User not found
+
+  /users/me:
+    get:
+      summary: Get own profile
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Own user details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          description: User not found
 
   /products:
     get:
@@ -579,6 +629,20 @@ paths:
       responses:
         '204':
           description: Order deleted
+  /orders/me:
+    get:
+      summary: Get current user's orders
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: List of user's orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
 
   /orders/{orderId}/items:
     get:
@@ -620,6 +684,30 @@ paths:
           description: Order item added
 
   /orders/{orderId}/items/{id}:
+    get:
+      summary: Get a single order item
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Order item details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderItem'
+        '404':
+          description: Order item not found
     put:
       summary: Edit item in order
       parameters:
@@ -704,3 +792,25 @@ paths:
       responses:
         '204':
           description: Product removed from favorites
+  /favorites/user/{userId}:
+    get:
+      summary: Get favorite products of a specific user (admin only)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: List of user's favorite products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Product'
+        '404':
+          description: User not found
