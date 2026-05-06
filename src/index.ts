@@ -4,7 +4,7 @@ import cookieParser from "cookie-parser";
 import dotenv from "dotenv";
 import swaggerUi from "swagger-ui-express";
 import YAML from "yamljs";
-import helmet from "helmet";
+import helmet, { xPoweredBy } from "helmet";
 import rateLimit from "express-rate-limit";
 import productRoutes from "../routes/products.routes.ts";
 import authRoutes from "../routes/auth.routes.ts";
@@ -26,6 +26,7 @@ app.use(express.json());
 app.use(cookieParser());
 app.use(express.json({limit: "100kb"}));
 app.use(rateLimit({windowMs: 15 * 60 * 1000, max: 100}));
+app.disable("x-powered-by");
 
 app.use("/open-api", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
