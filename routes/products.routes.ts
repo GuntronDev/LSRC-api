@@ -12,7 +12,7 @@ router.delete("/:id", authenticate, requireAdmin, deleteProduct);
 
 router.get("/:productId/variants", listVariants);
 router.post("/:productId/variants", authenticate, requireAdmin, createVariant);
-router.put("/:productsId/variants/:id", authenticate, requireAdmin, updateVariant);
+router.put("/:productId/variants/:id", authenticate, requireAdmin, updateVariant);
 router.delete("/:productId/variants/:id", authenticate, requireAdmin, deleteVariant);
 
 export default router;

@@ -10,7 +10,7 @@ router.get("/:id", getCategory);
 router.put("/:id", authenticate, requireAdmin, updateCategory);
 router.delete("/:id", authenticate, requireAdmin, deleteCategory);
 
-router.post("/:categoryId/products/:productId", addProductToCategory);
-router.delete("/:categoryId/products/:productId", removeProductFromCategory);
+router.post("/:categoryId/products/:productId", authenticate, requireAdmin, addProductToCategory);
+router.delete("/:categoryId/products/:productId", authenticate, requireAdmin, removeProductFromCategory);
 
 export default router;
