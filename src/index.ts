@@ -5,6 +5,7 @@ import dotenv from "dotenv";
 import swaggerUi from "swagger-ui-express";
 import YAML from "yamljs";
 import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 import productRoutes from "../routes/products.routes.ts";
 import authRoutes from "../routes/auth.routes.ts";
 import categoriesRoutes from "../routes/categories.routes.ts";
@@ -24,6 +25,7 @@ app.use(helmet({contentSecurityPolicy: false,}));
 app.use(express.json());
 app.use(cookieParser());
 app.use(express.json({limit: "100kb"}));
+app.use(rateLimit({windowMs: 15 * 60 * 1000, max: 100}));
 
 app.use("/open-api", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
