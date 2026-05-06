@@ -3,6 +3,7 @@ import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
 import { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { isValidEmail, isValidPassword, sanitizeString } from "../src/utils/validation.ts";
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const IS_PROD = process.env.NODE_ENV === "production";
@@ -10,10 +11,11 @@ const IS_PROD = process.env.NODE_ENV === "production";
 if(!JWT_SECRET) throw new Error("Missing JWT_SECRET in .env");
 
 export const register = async(req: Request,res: Response) => {
-    const {email, password} = req.body;
+    const email = sanitizeString(req.body.email);
+    const {password} = req.body;
 
-    if(!email) return res.status(400).json({error: "Email is required field"});
-    if(!password) return res.status(400).json({error: "Password is required field"});
+    if(!isValidEmail(email)) return res.status(400).json({error: "A valid email is required field"});
+    if(!isValidPassword(password)) return res.status(400).json({error: "Invalid password entered"});
 
     try{
         const existing = await prisma.user.findUnique({where: {email}});
@@ -37,9 +39,10 @@ export const register = async(req: Request,res: Response) => {
     }
 }
 export const login = async(req: Request,res: Response) => {
-    const {email, password} = req.body;
+    const email = sanitizeString(req.body.email);
+    const {password} = req.body;
 
-    if(!email) return res.status(400).json({error: "Email is required field"});
+    if(!isValidEmail(email)) return res.status(400).json({error: "A valid email is required field"});
     if(!password) return res.status(400).json({error: "Password is required field"});
 
     try{

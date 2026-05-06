@@ -1,6 +1,7 @@
 import prisma from "../prisma/prismaClient.ts";
 import { Request, Response } from "express";
 import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
+import { sanitizeString, parsePositiveInt } from "../src/utils/validation.ts";
 
 export const listCategories = async (req: Request,res: Response) => {
     try {
@@ -12,9 +13,12 @@ export const listCategories = async (req: Request,res: Response) => {
 }
 
 export const getCategory = async (req: Request,res: Response) => {
+    const id = parsePositiveInt(req.params.id);
+    if (id === null) return res.status(400).json({ error: "Invalid category id" });
+
     try {
     const category = await prisma.category.findUnique({
-      where: { id: parseInt(req.params.id as string) },
+      where: { id },
       include: { products: { include: { product: true } } },
     });
     if (!category) return res.status(404).json({ error: "Category not found" });
@@ -25,7 +29,7 @@ export const getCategory = async (req: Request,res: Response) => {
 }
 
 export const createCategory = async (req: AuthenticatedRequest,res: Response) => {
-    const { name } = req.body;
+    const name = sanitizeString(req.body.name);
 
     if (!name) return res.status(400).json({ error: "Name is required" });
 
@@ -42,10 +46,13 @@ export const createCategory = async (req: AuthenticatedRequest,res: Response) =>
 }
 
 export const updateCategory = async (req: AuthenticatedRequest,res: Response) => {
-    const {name} = req.body;
+    const id = parsePositiveInt(req.params.id);
+    if (id === null) return res.status(400).json({ error: "Invalid category id" });
+
+    const name = sanitizeString(req.body.name);
     try{
         const category = await prisma.category.update({
-            where: {id: parseInt(req.params.id as string)},
+            where: {id: id},
             data: {name}
         })
         res.json(category);
@@ -56,7 +63,8 @@ export const updateCategory = async (req: AuthenticatedRequest,res: Response) =>
 }
 
 export const deleteCategory = async (req: AuthenticatedRequest,res: Response) => {
-    const id = parseInt(req.params.id as string);
+    const id = parsePositiveInt(req.params.id);
+    if (id === null) return res.status(400).json({ error: "Invalid category id" });
 
     try{
         const category = await prisma.category.findUnique({where: { id }});
@@ -72,8 +80,12 @@ export const deleteCategory = async (req: AuthenticatedRequest,res: Response) =>
 }
 
 export const addProductToCategory = async (req: Request,res: Response) => {
-    const categoryId = parseInt(req.params.categoryId as string);
-    const productId = parseInt(req.params.productId as string);
+    const categoryId = parsePositiveInt(req.params.categoryId);
+    const productId = parsePositiveInt(req.params.productId);
+
+    if (categoryId === null) return res.status(400).json({ error: "Invalid categoryId" });
+    if (productId === null) return res.status(400).json({ error: "Invalid productId" });
+
     try{
         const relation = await prisma.productCategory.create({
             data: {categoryId: categoryId, productId: productId},
@@ -85,8 +97,11 @@ export const addProductToCategory = async (req: Request,res: Response) => {
 }
 
 export const removeProductFromCategory = async (req: Request,res: Response) => {
-    const categoryId = parseInt(req.params.categoryId as string);
-    const productId = parseInt(req.params.productId as string);
+    const categoryId = parsePositiveInt(req.params.categoryId);
+    const productId = parsePositiveInt(req.params.productId);
+
+    if (categoryId === null) return res.status(400).json({ error: "Invalid categoryId" });
+    if (productId === null) return res.status(400).json({ error: "Invalid productId" });
     try{
         await prisma.productCategory.delete({
             where: {productId_categoryId: {productId: productId, categoryId: categoryId}},

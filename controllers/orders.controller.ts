@@ -1,6 +1,7 @@
 import prisma from "../prisma/prismaClient.ts";
 import { Request, Response } from "express";
 import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
+import { parsePositiveInt } from "../src/utils/validation.ts";
 
 export const getAllOrders = async (req: AuthenticatedRequest,res: Response) => {
     try{
@@ -41,7 +42,8 @@ export const createOrder = async (req: AuthenticatedRequest,res: Response) => {
 }
 
 export const getOrder = async (req: AuthenticatedRequest,res: Response) => {
-    const orderId = parseInt(req.params.id as string);
+    const orderId = parsePositiveInt(req.params.id);
+    if (orderId === null) return res.status(400).json({ error: "Invalid order id" });
 
     try{
         const order = await prisma.order.findUnique({
@@ -63,7 +65,9 @@ export const getOrder = async (req: AuthenticatedRequest,res: Response) => {
 }
 
 export const updateOrderStatus = async (req: AuthenticatedRequest,res: Response) => {
-    const orderId = parseInt(req.params.id as string);
+    const orderId = parsePositiveInt(req.params.id);
+    if (orderId === null) return res.status(400).json({ error: "Invalid order id" });
+
     const {status} = req.body;
 
     const validStatuses =["pending", "paid", "shipped"];
@@ -82,7 +86,9 @@ export const updateOrderStatus = async (req: AuthenticatedRequest,res: Response)
 }
 
 export const deleteOrder = async (req: AuthenticatedRequest,res: Response) => {
-    const orderId = parseInt(req.params.id as string);
+    const orderId = parsePositiveInt(req.params.id);
+    if (orderId === null) return res.status(400).json({ error: "Invalid order id" });
+
     try{
         const order = await prisma.order.findUnique({where: {id: orderId}});
         if(!order) return res.status(404).json({error: "Order not found"});
@@ -96,7 +102,9 @@ export const deleteOrder = async (req: AuthenticatedRequest,res: Response) => {
 
 // ORDER ITEMS
 export const listOrderItems = async (req: AuthenticatedRequest,res: Response) => {
-    const orderId = parseInt(req.params.orderId as string);
+    const orderId = parsePositiveInt(req.params.orderId);
+    if (orderId === null) return res.status(400).json({ error: "Invalid orderId" });
+
     try{
         const order = await prisma.order.findUnique({
             where: {id: orderId},
@@ -109,12 +117,16 @@ export const listOrderItems = async (req: AuthenticatedRequest,res: Response) =>
     }
 }
 export const addOrderItem = async(req: AuthenticatedRequest, res: Response) => {
-    const {productVariantId, quantity} = req.body;
+    const orderId = parsePositiveInt(req.params.orderId);
+    if (orderId === null) return res.status(400).json({ error: "Invalid orderId" });
+
+    const productVariantId = parsePositiveInt(req.body.productVariantId);
+    const quantity = parsePositiveInt(req.body.quantity);
+
     if(!productVariantId) return res.status(400).json({error: "Product variant id is required field"});
     if(!quantity || quantity < 1) return res.status(400).json({error: "Quantity is required field"});
 
     try{
-        const orderId = parseInt(req.params.orderId as string);
         const order = await prisma.order.findUnique({where: {id: orderId}});
         if(!order) return res.status(404).json({error: "Order not found"});
         if(order.status !== "pending") return res.status(409).json({error: "Can only add items to order in status pending"});
@@ -129,7 +141,9 @@ export const addOrderItem = async(req: AuthenticatedRequest, res: Response) => {
 }
 
 export const getOrderItem = async (req: AuthenticatedRequest,res: Response) => {
-    const itemId = parseInt(req.params.id as string);
+    const itemId = parsePositiveInt(req.params.id);
+    if (itemId === null) return res.status(400).json({ error: "Invalid item id" });
+
     try{
         const item = await prisma.orderItem.findUnique({
             where: {id: itemId},
@@ -143,9 +157,14 @@ export const getOrderItem = async (req: AuthenticatedRequest,res: Response) => {
 }
 
 export const updateOrderItem = async (req: AuthenticatedRequest,res: Response) => {
+    const orderId = parsePositiveInt(req.params.orderId);
+    const itemId = parsePositiveInt(req.params.id);
+
     const {quantity, productVariantId} = req.body;
-    const orderId = parseInt(req.params.orderId as string);
-    const itemId = parseInt(req.params.id as string);
+
+    if (orderId === null) return res.status(400).json({ error: "Invalid orderId" });
+    if (itemId === null) return res.status(400).json({ error: "Invalid item id" });
+
     try{
         const order = await prisma.order.findUnique({where: { id: orderId}});
         if(!order) return res.status(404).json({error: "Error not found"});
@@ -172,8 +191,12 @@ export const updateOrderItem = async (req: AuthenticatedRequest,res: Response) =
 }
 
 export const deleteOrderItem = async (req: AuthenticatedRequest,res: Response) => {
-    const itemId = parseInt(req.params.id as string);
-    const orderId = parseInt(req.params.orderId as string);
+    const orderId = parsePositiveInt(req.params.orderId);
+    const itemId = parsePositiveInt(req.params.id);
+
+    if (orderId === null) return res.status(400).json({ error: "Invalid orderId" });
+    if (itemId === null) return res.status(400).json({ error: "Invalid item id" });
+    
     try{
         const order = await prisma.order.findUnique({where: {id: orderId}});
         if(!order) return res.status(404).json({error: "Order not found"});

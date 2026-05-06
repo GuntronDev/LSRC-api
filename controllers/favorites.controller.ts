@@ -1,6 +1,7 @@
 import prisma from "../prisma/prismaClient.ts";
 import { Request, Response } from "express";
 import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
+import { parsePositiveInt } from "../src/utils/validation.ts";
 
 export const listFavorites = async (req: AuthenticatedRequest,res: Response) => {
     try{
@@ -17,6 +18,9 @@ export const listFavorites = async (req: AuthenticatedRequest,res: Response) => 
 }
 
 export const getUserFavorite = async (req: AuthenticatedRequest,res: Response) => {
+    const userId = parsePositiveInt(req.params.userId);
+    if (userId === null) return res.status(400).json({ error: "Invalid userId" });
+
     try{
         const userId = parseInt(req.params.userId as string);
 
@@ -34,10 +38,12 @@ export const getUserFavorite = async (req: AuthenticatedRequest,res: Response) =
 }
 
 export const addFavorite = async (req: AuthenticatedRequest,res: Response) => {
-    try{
-        const userId = req.user?.userId!;
-        const productId = parseInt(req.params.productId as string);
+    const userId = req.user?.userId!;
 
+    const productId = parsePositiveInt(req.params.productId);
+    if (productId === null) return res.status(400).json({ error: "Invalid productId" });
+
+    try{
         const product = await prisma.product.findUnique({where: {id: productId}});
         if (!product) return res.status(404).json({error: "Product not found"})
 
@@ -51,10 +57,12 @@ res.status(201).json(favorite);
 }
 
 export const deleteFavorite = async (req: AuthenticatedRequest,res: Response) => {
+    const userId = req.user?.userId!;
+
+    const productId = parsePositiveInt(req.params.productId);
+    if (productId === null) return res.status(400).json({ error: "Invalid productId" });
     try{
-        const userId = req.user?.userId!;
         
-        const productId = parseInt(req.params.productId as string);
         const product = await prisma.product.findUnique({where: {id: productId}});
         if (!product) return res.status(404).json({error: "Product not found"})
 

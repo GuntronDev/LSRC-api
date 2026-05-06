@@ -1,13 +1,20 @@
 import prisma from "../prisma/prismaClient.ts"
 import { Request, Response } from "express";
 import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
+import { sanitizeString, parsePositiveInt, parsePositiveDecimal } from "../src/utils/validation.ts";
 
 // PRODUCTS
 export const listProducts = async (req: Request,res: Response) => {
     try{
-        const{categoryId} = req.query;
+        const categoryId = req.query.categoryId
+            ? parsePositiveInt(req.query.categoryId)
+            : undefined;
+
+        if (req.query.categoryId !== undefined && categoryId === null)
+            return res.status(400).json({ error: "Invalid categoryId" });
+
         const products = await prisma.product.findMany({
-            where: categoryId ? {categories: {some: {categoryId: parseInt(categoryId as string)}}} : {},
+            where: categoryId ? {categories: {some: {categoryId: categoryId}}} : {},
             include: {variants: true, categories: {include: {category: true}}},
         });
         res.json(products);
@@ -17,24 +24,32 @@ export const listProducts = async (req: Request,res: Response) => {
 }
 
 export const createProduct = async (req: Request,res: Response) => {
-    const {name, description, basePrice} = req.body;
-    if(!name || basePrice == undefined){
-        return res.status(400).json({error: "Name and basePrice are required"});
-    }
-    try{
+    const name = sanitizeString(req.body.name);
+    const description = req.body.description !== undefined
+        ? sanitizeString(req.body.description)
+        : undefined;
+    const basePrice = parsePositiveDecimal(req.body.basePrice);
+
+    if (!name) return res.status(400).json({ error: "Name is required" });
+    if (basePrice === null) return res.status(400).json({ error: "basePrice must be a positive number" });
+
+    try {
         const product = await prisma.product.create({
-            data: {name, description, basePrice},
+            data: { name, description, basePrice },
         });
-        res.status(201).json({product});
-    } catch(err: any){
-        res.status(500).json({error: err.message});
+        res.status(201).json(product);
+    } catch (err) {
+        res.status(500).json({ error: err });
     }
 }
 
 export const getProduct = async (req: Request,res: Response) => {
+    const id = parsePositiveInt(req.params.id);
+    if (id === null) return res.status(400).json({ error: "Invalid product id" });
+
     try{
         const product = await prisma.product.findUnique({
-            where: {id: parseInt(req.params.id as string)},
+            where: {id: id},
             include:{
                 variants: true,
                 categories: {include: {category: true}},
@@ -48,18 +63,28 @@ export const getProduct = async (req: Request,res: Response) => {
 }
 
 export const updateProduct = async (req: AuthenticatedRequest,res: Response) => {
+    const id = parsePositiveInt(req.params.id);
+    if (id === null) return res.status(400).json({ error: "Invalid product id" });
+
+
     const{name, description, basePrice} = req.body;
 
     const data: Record<string, any> = {};
 
-    if(name !== undefined){
-        const existingProduct = await prisma.product.findUnique({where: {name}});
-        if(existingProduct && existingProduct.id !== parseInt(req.params.id as string)) return res.status(409).json({error: "Product name already in use"});
+    if (req.body.name !== undefined) {
+        const name = sanitizeString(req.body.name);
+        if (!name) return res.status(400).json({ error: "Name cannot be empty" });
+        const existing = await prisma.product.findUnique({ where: { name } });
+        if (existing && existing.id !== id)
+            return res.status(409).json({ error: "Product name already in use" });
         data.name = name;
     }
-    if(description !== undefined) data.description = description;
-    if (basePrice !== undefined){
-        if(isNaN(parseFloat(basePrice as string)) || parseFloat(basePrice as string) <= 0) return res.status(400).json({error: "Invalid basePrice"})
+    if (req.body.description !== undefined)
+        data.description = sanitizeString(req.body.description);
+    if (req.body.basePrice !== undefined) {
+        const basePrice = parsePositiveDecimal(req.body.basePrice);
+        if (basePrice === null)
+            return res.status(400).json({ error: "basePrice must be a positive number" });
         data.basePrice = basePrice;
     }
 
@@ -78,9 +103,12 @@ export const updateProduct = async (req: AuthenticatedRequest,res: Response) => 
 }
 
 export const deleteProduct = async (req: AuthenticatedRequest,res: Response) => {
+    const id = parsePositiveInt(req.params.id);
+    if (id === null) return res.status(400).json({ error: "Invalid product id" });
+
     try{
         await prisma.product.delete({
-            where: {id: parseInt(req.params.id as string)},
+            where: {id: id},
         });
         res.status(204).send();
     } catch(err: any){
@@ -89,7 +117,9 @@ export const deleteProduct = async (req: AuthenticatedRequest,res: Response) => 
 }
 //VARIANTS
 export const listVariants = async (req: Request,res: Response) => {
-    const productId = parseInt(req.params.productId as string);
+    const productId = parsePositiveInt(req.params.productId);
+    if (productId === null) return res.status(400).json({ error: "Invalid productId" });
+    
     try{
         const product = await prisma.product.findUnique({where: {id: productId}});
 
@@ -104,8 +134,14 @@ export const listVariants = async (req: Request,res: Response) => {
 }
 
 export const createVariant = async (req: AuthenticatedRequest,res: Response) => {
-    const productId = parseInt(req.params.productId as string);
-    const {name, price} = req.body;
+    const productId = parsePositiveInt(req.params.productId);
+    if (productId === null) return res.status(400).json({ error: "Invalid productId" });
+
+    const name = sanitizeString(req.body.name);
+    const price = parsePositiveDecimal(req.body.price);
+
+    if (!name) return res.status(400).json({ error: "Name is required" });
+    if (price === null) return res.status(400).json({ error: "price must be a positive number" });
 
     if(name == undefined || price == undefined) return res.status(400).json({error: "Name and price are required"});
 
@@ -128,18 +164,23 @@ export const createVariant = async (req: AuthenticatedRequest,res: Response) => 
 
 export const updateVariant = async (req: AuthenticatedRequest,res: Response) => {
     const productId = parseInt(req.params.productId as string);
-    const id = parseInt(req.params.id as string);
-    const{name, price} = req.body;
+    const id = parsePositiveInt(req.params.id);
+    if (id === null) return res.status(400).json({ error: "Invalid variant id" });
 
     const data: Record<string, any> = {};
 
-    if(name !== undefined){
-        const existingVarinant = await prisma.productVariant.findUnique({where: {name}});
-        if(existingVarinant && existingVarinant.id !== parseInt(req.params.id as string)) return res.status(409).json({error: "Variant name already in use"});
+    if (req.body.name !== undefined) {
+        const name = sanitizeString(req.body.name);
+        if (!name) return res.status(400).json({ error: "Name cannot be empty" });
+        const existing = await prisma.productVariant.findUnique({ where: { name } });
+        if (existing && existing.id !== id)
+            return res.status(409).json({ error: "Variant name already in use" });
         data.name = name;
     }
-    if (price !== undefined){
-        if(isNaN(parseFloat(price as string)) || parseFloat(price as string) <= 0) return res.status(400).json({error: "Invalid price"})
+    if (req.body.price !== undefined) {
+        const price = parsePositiveDecimal(req.body.price);
+        if (price === null)
+            return res.status(400).json({ error: "price must be a positive number" });
         data.price = price;
     }
 
@@ -158,9 +199,12 @@ export const updateVariant = async (req: AuthenticatedRequest,res: Response) => 
 }
 
 export const deleteVariant = async (req: AuthenticatedRequest,res: Response) => {
-    const productId = parseInt(req.params.productId as string);
+    const productId = parsePositiveInt(req.params.productId);
+    const id = parsePositiveInt(req.params.id);
 
-    const id = parseInt(req.params.id as string);
+    if (productId === null) return res.status(400).json({ error: "Invalid productId" });
+    if (id === null) return res.status(400).json({ error: "Invalid variant id" });
+    
     try{
         const existing = await prisma.productVariant.findUnique({where: {id}});
         if(!existing) return res.status(404).json({error: "Variant not found"});
