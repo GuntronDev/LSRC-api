@@ -4,6 +4,7 @@ import cookieParser from "cookie-parser";
 import dotenv from "dotenv";
 import swaggerUi from "swagger-ui-express";
 import YAML from "yamljs";
+import helmet from "helmet";
 import productRoutes from "../routes/products.routes.ts";
 import authRoutes from "../routes/auth.routes.ts";
 import categoriesRoutes from "../routes/categories.routes.ts";
@@ -19,6 +20,7 @@ app.use(cors({
     origin: process.env.CLIENT_ORIGIN,
     credentials: true,
 }));
+app.use(helmet({contentSecurityPolicy: false,}));
 app.use(express.json());
 app.use(cookieParser());
 
