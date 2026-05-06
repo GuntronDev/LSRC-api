@@ -1,7 +1,6 @@
 import prisma from "../prisma/prismaClient.ts"
 import { Request, Response } from "express";
 import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
-import { error } from "node:console";
 
 // PRODUCTS
 export const listProducts = async (req: Request,res: Response) => {

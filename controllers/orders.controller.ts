@@ -1,7 +1,6 @@
 import prisma from "../prisma/prismaClient.ts";
 import { Request, Response } from "express";
 import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
-import { error } from "node:console";
 
 export const getAllOrders = async (req: AuthenticatedRequest,res: Response) => {
     try{
@@ -159,7 +158,7 @@ export const updateOrderItem = async (req: AuthenticatedRequest,res: Response) =
             data.productVariantId = productVariantId
         }
 
-        if(Object.keys(data).length === 0) return res.status(400).json({error: "No feilds to update"});
+        if(Object.keys(data).length === 0) return res.status(400).json({error: "No fields to update"});
 
         const item = await prisma.orderItem.update({
             where: {id: itemId},

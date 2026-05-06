@@ -26,7 +26,13 @@ export const getCategory = async (req: Request,res: Response) => {
 
 export const createCategory = async (req: AuthenticatedRequest,res: Response) => {
     const { name } = req.body;
+
     if (!name) return res.status(400).json({ error: "Name is required" });
+
+    if (typeof name !== "string" || name.length > 64) {
+        return res.status(400).json({ error: "Name must be at most 64 characters" });
+    }
+
     try {
         const category = await prisma.category.create({ data: { name } });
         res.status(201).json(category);
@@ -50,10 +56,15 @@ export const updateCategory = async (req: AuthenticatedRequest,res: Response) =>
 }
 
 export const deleteCategory = async (req: AuthenticatedRequest,res: Response) => {
+    const id = parseInt(req.params.id as string);
+
     try{
-        await prisma.category.delete({
-            where: {id: parseInt(req.params.id as string)}
-        });
+        const category = await prisma.category.findUnique({where: { id }});
+
+        if(!category) return res.status(404).json({error: "Category not found"});
+
+        await prisma.category.delete({ where: {id: id}});
+
         res.status(204).send();
     } catch(err: any){
         res.status(500).json({error: err.message});

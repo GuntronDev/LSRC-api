@@ -2,8 +2,6 @@ import prisma from "../prisma/prismaClient.ts";
 import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
 import { Request, Response } from "express";
 import bcrypt from "bcryptjs";
-import { error } from "node:console";
-import { access } from "node:fs";
 
 //might change later for /me so user doesnt need to fill in his id. Currently dont have time to implemetn this
 export const getUser = async(req: AuthenticatedRequest, res: Response) =>{
