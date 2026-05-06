@@ -22,7 +22,6 @@ app.use(cors({
     credentials: true,
 }));
 app.use(helmet({contentSecurityPolicy: false,}));
-app.use(express.json());
 app.use(cookieParser());
 app.use(express.json({limit: "100kb"}));
 app.use(rateLimit({windowMs: 15 * 60 * 1000, max: 100}));
