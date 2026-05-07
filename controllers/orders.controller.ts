@@ -2,6 +2,7 @@ import prisma from "../prisma/prismaClient.ts";
 import { Request, Response } from "express";
 import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
 import { parsePositiveInt } from "../src/utils/validation.ts";
+import { logger } from "../src/utils/logger.ts";
 
 export const getAllOrders = async (req: AuthenticatedRequest,res: Response) => {
     try{
@@ -11,7 +12,8 @@ export const getAllOrders = async (req: AuthenticatedRequest,res: Response) => {
         });
         res.status(200).json(orders)
     }catch(err: any){
-        res.status(500).json({error: err.message});
+        logger.error("getAllOrders failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 }
 
@@ -26,7 +28,8 @@ export const listUserOrders = async (req: AuthenticatedRequest,res: Response) =>
         });
         res.status(200).json(orders);
     }catch(err:any){
-        res.status(500).json({error: err.message});
+        logger.error("listUserOrders failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 }
 
@@ -35,9 +38,11 @@ export const createOrder = async (req: AuthenticatedRequest,res: Response) => {
         const userId = req.user?.userId!;
 
         const order = await prisma.order.create({data: {userId, status: "pending"}});
+        logger.info("Order created", { orderId: order.id, userId });
         res.status(201).json(order);
     }catch(err: any){
-        res.status(500).json({error: err.message});
+        logger.error("createOrder failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 }
 
@@ -60,7 +65,8 @@ export const getOrder = async (req: AuthenticatedRequest,res: Response) => {
         if(!order) return res.status(404).json({error: "Order not found"});
         res.status(200).json(order);
     }catch(err: any){
-        res.status(500).json({error: err.message});
+        logger.error("getOrder failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 }
 
@@ -79,9 +85,11 @@ export const updateOrderStatus = async (req: AuthenticatedRequest,res: Response)
             where: {id: orderId},
             data: {status},
         });
+        logger.info("Order status updated", { orderId, status });
         res.status(200).json(order);
     }catch(err: any){
-        return res.status(500).json({error: err.message});
+        logger.error("updateOrderStatus failed", { err: String(err) });
+        return res.status(500).json({error: "Internal server error"});
     }
 }
 
@@ -94,9 +102,12 @@ export const deleteOrder = async (req: AuthenticatedRequest,res: Response) => {
         if(!order) return res.status(404).json({error: "Order not found"});
 
         await prisma.order.delete({ where: {id: orderId}});
+
+        logger.info("Order deleted", { orderId });
         res.status(204).send();
     }catch(err: any){
-        return res.status(500).json({error: err.message});
+        logger.error("deleteOrder failed", { err: String(err) });
+        return res.status(500).json({error: "Internal server error"});
     }
 }
 
@@ -113,7 +124,8 @@ export const listOrderItems = async (req: AuthenticatedRequest,res: Response) =>
         if(!order) return res.status(404).json({error: "Order not found"});
         res.status(200).json(order.items);
     }catch(err: any){
-        res.status(500).json({error: err.message});
+        logger.error("listOrderItems failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 }
 export const addOrderItem = async(req: AuthenticatedRequest, res: Response) => {
@@ -134,9 +146,12 @@ export const addOrderItem = async(req: AuthenticatedRequest, res: Response) => {
             data: {orderId, productVariantId, quantity},
             include: {productVariant: {include: {product:true}}},
         });
+
+        logger.info("Order item added", { orderId, itemId: item.id });
         res.status(201).json(item);
     }catch(err: any){
-        res.status(500).json({error: err.message});
+        logger.error("addOrderItem failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 }
 
@@ -152,7 +167,8 @@ export const getOrderItem = async (req: AuthenticatedRequest,res: Response) => {
         if(!item) return res.status(404).json({error: "Order item not found"})
         res.status(200).json(item);
     }catch(err: any){
-        res.status(500).json({error: err.message});
+        logger.error("getOrderItem failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 }
 
@@ -184,9 +200,11 @@ export const updateOrderItem = async (req: AuthenticatedRequest,res: Response) =
             data,
             include: {productVariant: {include: {product: true}}}
         });
+        logger.info("Order item updated", { itemId, orderId });
         res.status(200).json(item);
     }catch(err: any){
-        res.status(500).json({error: err.message});
+        logger.error("updateOrderItem failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 }
 
@@ -203,9 +221,12 @@ export const deleteOrderItem = async (req: AuthenticatedRequest,res: Response) =
         if(order.status !== "pending") return res.status(409).json({error: "Can only remove items from a pending order"});
     
         await prisma.orderItem.delete({ where:{id: itemId}});
+
+        logger.info("Order item deleted", { itemId, orderId });
         res.status(204).send();
 
     }catch(err: any){
-        return res.status(500).json({error: err.message})
+        logger.error("deleteOrderItem failed", { err: String(err) });
+        return res.status(500).json({error: "Internal server error"})
     }
 }

@@ -3,6 +3,7 @@ import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
 import { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { logger } from "../src/utils/logger.ts";
 import { isValidEmail, isValidPassword, sanitizeString } from "../src/utils/validation.ts";
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -31,11 +32,12 @@ export const register = async(req: Request,res: Response) => {
             },
             select: {id: true, email: true, role: true},
         });
-
+        logger.info("User registered", { userId: user.id });
         res.status(201).json(user);
     }
     catch(err: any){
-        res.status(500).json({ error: err.message });
+        logger.error("register failed", { err: String(err) });
+        res.status(500).json({ error: "Internal server error" });
     }
 }
 export const login = async(req: Request,res: Response) => {
@@ -58,6 +60,8 @@ export const login = async(req: Request,res: Response) => {
             {expiresIn: "7d"}
         );
 
+        logger.info("User logged in", { userId: user.id });
+
         res
         .cookie("token", token, {
             httpOnly: true,
@@ -68,7 +72,8 @@ export const login = async(req: Request,res: Response) => {
         .json({user:{id: user.id, email: user.email, role: user.role}});
     }
     catch(err:any){
-        res.status(500).json({error: err.message})
+        logger.error("login failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"})
     }
 }
 export const logout = (req: Request, res: Response) => {

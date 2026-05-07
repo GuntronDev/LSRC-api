@@ -2,6 +2,7 @@ import prisma from "../prisma/prismaClient.ts";
 import { Request, Response } from "express";
 import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
 import { parsePositiveInt } from "../src/utils/validation.ts";
+import { logger } from "../src/utils/logger.ts";
 
 export const listFavorites = async (req: AuthenticatedRequest,res: Response) => {
     try{
@@ -13,7 +14,8 @@ export const listFavorites = async (req: AuthenticatedRequest,res: Response) => 
         });
         res.status(200).json(favorites.map((f) => f.product));
     } catch(err: any){
-        res.status(500).json({error: err.message});
+        logger.error("listFavorites failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 }
 
@@ -33,7 +35,8 @@ export const getUserFavorite = async (req: AuthenticatedRequest,res: Response) =
         });
         res.status(200).json(favorites.map((f) => f.product));
     } catch(err: any){
-        res.status(500).json({error: err.message});
+        logger.error("getUserFavorite failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 }
 
@@ -52,7 +55,8 @@ export const addFavorite = async (req: AuthenticatedRequest,res: Response) => {
         });
 res.status(201).json(favorite);
     } catch(err: any){
-        res.status(500).json({error: err.message})
+        logger.error("addFavorite failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"})
     }
 }
 
@@ -71,6 +75,7 @@ export const deleteFavorite = async (req: AuthenticatedRequest,res: Response) =>
         });
         res.status(204).send();
     } catch(err: any){
-        res.status(500).json({error: err.massage});
+        logger.error("deleteFavorite failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 }

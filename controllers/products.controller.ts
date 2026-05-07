@@ -1,6 +1,7 @@
 import prisma from "../prisma/prismaClient.ts"
 import { Request, Response } from "express";
 import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
+import { logger } from "../src/utils/logger.ts";
 import { sanitizeString, parsePositiveInt, parsePositiveDecimal } from "../src/utils/validation.ts";
 
 // PRODUCTS
@@ -19,7 +20,8 @@ export const listProducts = async (req: Request,res: Response) => {
         });
         res.json(products);
     }catch (err: any){
-        res.status(500).json({error: err.message});
+        logger.error("listProducts failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 }
 
@@ -37,8 +39,10 @@ export const createProduct = async (req: Request,res: Response) => {
         const product = await prisma.product.create({
             data: { name, description, basePrice },
         });
+        logger.info("Product created", { productId: product.id });
         res.status(201).json(product);
     } catch (err) {
+        logger.error("createProduct failed", { err: String(err) });
         res.status(500).json({ error: err });
     }
 }
@@ -58,7 +62,8 @@ export const getProduct = async (req: Request,res: Response) => {
         if(!product) return res.status(404).json({error: "Product not found"});
         res.json(product);
     } catch(err: any){
-        res.status(500).json({error: err.message});
+        logger.error("getProduct failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 }
 
@@ -96,9 +101,11 @@ export const updateProduct = async (req: AuthenticatedRequest,res: Response) => 
             data,
             select: {id: true, name: true, description: true, basePrice: true},
         });
+        logger.info("Product updated", { productId: id });
         res.status(200).json(product);
     }catch(err: any){
-        res.status(500).json({error: err.message});
+        logger.error("updateProduct failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 }
 
@@ -110,9 +117,11 @@ export const deleteProduct = async (req: AuthenticatedRequest,res: Response) => 
         await prisma.product.delete({
             where: {id: id},
         });
+        logger.info("Product deleted", { productId: id });
         res.status(204).send();
     } catch(err: any){
-        res.status(500).json({error: err.message});
+        logger.error("deleteProduct failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 }
 //VARIANTS
@@ -129,7 +138,8 @@ export const listVariants = async (req: Request,res: Response) => {
 
         res.status(200).json(variants);
     } catch(err: any){
-        res.status(500).json({error: err.message})
+        logger.error("listVariants failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"})
     }
 }
 
@@ -155,10 +165,12 @@ export const createVariant = async (req: AuthenticatedRequest,res: Response) => 
         const variant = await prisma.productVariant.create({
             data: {name, price, productId},
         });
+        logger.info("Variant created", { variantId: variant.id, productId });
         res.status(201).json(variant);
 
     } catch(err: any){
-        res.status(500).json({error: err.message});
+        logger.error("createVariant failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 }
 
@@ -192,9 +204,11 @@ export const updateVariant = async (req: AuthenticatedRequest,res: Response) => 
             data,
             select: {id: true, name: true, price: true},
         });
+        logger.info("Variant updated", { variantId: id });
         res.status(200).json(variant);
     }catch(err: any){
-        res.status(500).json({error: err.message});
+        logger.error("updateVariant failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 }
 
@@ -211,9 +225,11 @@ export const deleteVariant = async (req: AuthenticatedRequest,res: Response) => 
         if(existing.productId !== productId) return res.status(404).json({error: "Variant not ofund for this product"});
 
         await prisma.productVariant.delete({where: {id}});
+        logger.info("Variant deleted", { variantId: id, productId });
         res.status(204).send();
 
     } catch(err: any){
-        res.status(500).json({error: err.message});
+        logger.error("deleteVariant failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 }

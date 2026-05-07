@@ -2,6 +2,7 @@ import prisma from "../prisma/prismaClient.ts";
 import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
 import { Request, Response } from "express";
 import bcrypt from "bcryptjs";
+import { logger } from "../src/utils/logger.ts";
 import { isValidEmail, isValidPassword, parsePositiveInt, sanitizeString } from "../src/utils/validation.ts";
 
 //might change later for /me so user doesnt need to fill in his id. Currently dont have time to implemetn this
@@ -11,35 +12,49 @@ export const getUser = async(req: AuthenticatedRequest, res: Response) =>{
     const caller = req.user!;
 
     if(id){
-        const user = await prisma.user.findUnique({
-            where: {id: id},
-            select: {id: true, email: true, role: true}
-        });
-        if(!user) return res.status(401).json({message: "User not found"});
-        return res.status(201).json(user);
+        try{
+            const user = await prisma.user.findUnique({
+                where: {id: id},
+                select: {id: true, email: true, role: true}
+                });
+            if(!user) return res.status(401).json({message: "User not found"});
+            return res.status(201).json(user);
+        } catch(err){
+            logger.error("getUser by id failed", { err: String(err) });
+            return res.status(500).json({ error: "Internal server error" });
+        }
+        
     }
     if(email){
         if (!isValidEmail(email)) return res.status(400).json({ error: "Invalid email address" });
 
-        const user = await prisma.user.findUnique({
-            where: {email},
-            select: {id: true, email: true, role: true}
-        });
-        if(!user) return res.status(404).json({error: "User not found"});
-        return res.status(200).json(user);
+        try{
+            const user = await prisma.user.findUnique({
+                where: {email},
+                select: {id: true, email: true, role: true}
+                });
+            if(!user) return res.status(404).json({error: "User not found"});
+            return res.status(200).json(user);
+        } catch(err){
+            logger.error("getUser by email failed", { err: String(err) });
+            return res.status(500).json({ error: "Internal server error" });
+        }
+        
     }
     return res.status(400).json({error: "Id nor email provided"});
 };
 export const me = async(req: AuthenticatedRequest, res: Response) =>{
-    const caller = req.user!;
-
-    const user = await prisma.user.findUnique({
-        where: {id: caller.userId},
-        select: {id: true, email: true, role: true}
-    });
-    if(!user) return res.status(404).json({error: "User not found"});
-
-    return res.status(200).json(user);
+    try {
+        const user = await prisma.user.findUnique({
+            where: { id: req.user!.userId },
+            select: { id: true, email: true, role: true },
+        });
+        if (!user) return res.status(404).json({ error: "User not found" });
+        return res.status(200).json(user);
+    } catch (err) {
+        logger.error("me failed", { err: String(err) });
+        return res.status(500).json({ error: "Internal server error" });
+    }
 };
 export const updateUser = async(req: AuthenticatedRequest, res: Response) =>{
     const id = parsePositiveInt(req.params.id);
@@ -77,9 +92,11 @@ export const updateUser = async(req: AuthenticatedRequest, res: Response) =>{
             data,
             select: {id: true, email: true, role: true}
         });
+        logger.info("User updated", { targetUserId: id, by: caller.userId });
         res.status(200).json(user);
     } catch(err: any){
-        res.status(500).json({error: err.message});
+        logger.error("updateUser failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 };
 export const deleteUser = async(req: AuthenticatedRequest, res: Response) =>{
@@ -95,9 +112,10 @@ export const deleteUser = async(req: AuthenticatedRequest, res: Response) =>{
 
         if(caller.userId === id) res.clearCookie("token", {httpOnly: true, sameSite: "lax"});
 
+        logger.info("User deleted", { targetUserId: id, by: caller.userId });
         res.status(204).send();
-
     } catch(err: any){
-        return res.status(500).json({err: err.message});
+        logger.error("deleteUser failed", { err: String(err) });
+        return res.status(500).json({err: "Internal server error"});
     }
 };

@@ -2,13 +2,15 @@ import prisma from "../prisma/prismaClient.ts";
 import { Request, Response } from "express";
 import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
 import { sanitizeString, parsePositiveInt } from "../src/utils/validation.ts";
+import { logger } from "../src/utils/logger.ts";
 
 export const listCategories = async (req: Request,res: Response) => {
     try {
     const categories = await prisma.category.findMany();
     res.json(categories);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    logger.error("listCategories failed", { err: String(err) });
+    res.status(500).json({ error: "Internal server error" });
   }
 }
 
@@ -24,7 +26,8 @@ export const getCategory = async (req: Request,res: Response) => {
     if (!category) return res.status(404).json({ error: "Category not found" });
     res.json(category);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    logger.error("getCategory failed", { err: String(err) });
+    res.status(500).json({ error: "Internal server error" });
   }
 }
 
@@ -39,9 +42,10 @@ export const createCategory = async (req: AuthenticatedRequest,res: Response) =>
 
     try {
         const category = await prisma.category.create({ data: { name } });
+        logger.info("Category created", { categoryId: category.id });
         res.status(201).json(category);
     } catch (err: any) {
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ error: "Internal server error" });
 }
 }
 
@@ -54,11 +58,13 @@ export const updateCategory = async (req: AuthenticatedRequest,res: Response) =>
         const category = await prisma.category.update({
             where: {id: id},
             data: {name}
-        })
+        });
+        logger.info("Category updated", { categoryId: id });
         res.json(category);
     }
     catch(err: any){
-        res.status(500).json({error: err.message});
+        logger.error("updateCategory failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 }
 
@@ -72,10 +78,11 @@ export const deleteCategory = async (req: AuthenticatedRequest,res: Response) =>
         if(!category) return res.status(404).json({error: "Category not found"});
 
         await prisma.category.delete({ where: {id: id}});
-
+        logger.info("Category deleted", { categoryId: id });
         res.status(204).send();
     } catch(err: any){
-        res.status(500).json({error: err.message});
+        logger.error("deleteCategory failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 }
 
@@ -92,7 +99,8 @@ export const addProductToCategory = async (req: Request,res: Response) => {
         });
         res.status(201).json(relation);
     } catch(err : any){
-        res.status(500).json({error: err.message});
+        logger.error("addProductToCategory failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 }
 
@@ -108,6 +116,7 @@ export const removeProductFromCategory = async (req: Request,res: Response) => {
         })
         res.status(204).send();
     } catch(err: any){
-        res.status(500).json({error: err.message});
+        logger.error("removeProductFromCategory failed", { err: String(err) });
+        res.status(500).json({error: "Internal server error"});
     }
 }
