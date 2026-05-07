@@ -1,49 +1,48 @@
 import prisma from "../prisma/prismaClient.ts";
-import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts"
-import { Request, Response } from "express";
+import { AuthenticatedRequest } from "../middlewares/Auth.middleware.ts";
+import { Response } from "express";
 import bcrypt from "bcryptjs";
 import { logger } from "../src/utils/logger.ts";
 import { isValidEmail, isValidPassword, parsePositiveInt, sanitizeString } from "../src/utils/validation.ts";
 
-//might change later for /me so user doesnt need to fill in his id. Currently dont have time to implemetn this
-export const getUser = async(req: AuthenticatedRequest, res: Response) =>{
+export const getUser = async (req: AuthenticatedRequest, res: Response) => {
     const id = req.params.id ? parsePositiveInt(req.params.id) : null;
-    const email = req.query.email as string;
-    const caller = req.user!;
+    const email = req.query.email as string | undefined;
 
-    if(id){
-        try{
+    if (id !== null && id !== undefined) {
+        try {
             const user = await prisma.user.findUnique({
-                where: {id: id},
-                select: {id: true, email: true, role: true}
-                });
-            if(!user) return res.status(401).json({message: "User not found"});
-            return res.status(201).json(user);
-        } catch(err){
+                where: { id },
+                select: { id: true, email: true, role: true },
+            });
+            if (!user) return res.status(404).json({ error: "User not found" });
+            return res.status(200).json(user);
+        } catch (err) {
             logger.error("getUser by id failed", { err: String(err) });
             return res.status(500).json({ error: "Internal server error" });
         }
-        
     }
-    if(email){
-        if (!isValidEmail(email)) return res.status(400).json({ error: "Invalid email address" });
 
-        try{
+    if (email) {
+        if (!isValidEmail(email))
+            return res.status(400).json({ error: "Invalid email address" });
+        try {
             const user = await prisma.user.findUnique({
-                where: {email},
-                select: {id: true, email: true, role: true}
-                });
-            if(!user) return res.status(404).json({error: "User not found"});
+                where: { email },
+                select: { id: true, email: true, role: true },
+            });
+            if (!user) return res.status(404).json({ error: "User not found" });
             return res.status(200).json(user);
-        } catch(err){
+        } catch (err) {
             logger.error("getUser by email failed", { err: String(err) });
             return res.status(500).json({ error: "Internal server error" });
         }
-        
     }
-    return res.status(400).json({error: "Id nor email provided"});
+
+    return res.status(400).json({ error: "Provide either id or email query parameter" });
 };
-export const me = async(req: AuthenticatedRequest, res: Response) =>{
+
+export const me = async (req: AuthenticatedRequest, res: Response) => {
     try {
         const user = await prisma.user.findUnique({
             where: { id: req.user!.userId },
@@ -56,66 +55,73 @@ export const me = async(req: AuthenticatedRequest, res: Response) =>{
         return res.status(500).json({ error: "Internal server error" });
     }
 };
-export const updateUser = async(req: AuthenticatedRequest, res: Response) =>{
+
+export const updateUser = async (req: AuthenticatedRequest, res: Response) => {
     const id = parsePositiveInt(req.params.id);
     if (id === null) return res.status(400).json({ error: "Invalid user id" });
 
     const caller = req.user!;
+    if (caller.role !== "admin" && caller.userId !== id)
+        return res.status(403).json({ error: "Access denied" });
 
-    if(caller.role !== "admin" && caller.userId !== id) return res.status(403).json({error: "Acess denied"});
+    const { role } = req.body;
+    if (role !== undefined && caller.role !== "admin")
+        return res.status(403).json({ error: "Only admins can change roles" });
 
-    const {email, password, role} = req.body;
+    try {
+        const data: Record<string, unknown> = {};
 
-    if(role !== undefined && caller.role !== "admin") return res.status(403).json({error: "Only admins can change roles"});
-
-    try{
-        const data: Record<string, any> = {};
-
-        if(email !== undefined){
+        if (req.body.email !== undefined) {
             const email = sanitizeString(req.body.email);
-            if (!isValidEmail(email)) return res.status(400).json({ error: "A valid email address is required" });
-            const existingEmail = await prisma.user.findUnique({where: {email}});
-            if(existingEmail && existingEmail.id !== id) return res.status(409).json({error: "Email already in use by another user"});
+            if (!isValidEmail(email))
+                return res.status(400).json({ error: "A valid email address is required" });
+            const existingEmail = await prisma.user.findUnique({ where: { email } });
+            if (existingEmail && existingEmail.id !== id)
+                return res.status(409).json({ error: "Email already in use by another user" });
             data.email = email;
         }
-        if(password !== undefined) {
-            if (!isValidPassword(req.body.password)) return res.status(400).json({ error: "Password must be at least 8 characters long" });
-
-            data.password = await bcrypt.hash(password, 12);
+        if (req.body.password !== undefined) {
+            if (!isValidPassword(req.body.password))
+                return res.status(400).json({ error: "Password must be at least 8 characters long" });
+            data.password = await bcrypt.hash(req.body.password, 12);
         }
-        if(role !== undefined) data.role = role;
+        if (role !== undefined) data.role = role;
 
-        if(Object.keys(data).length === 0) return res.status(400).json({error: "No feilds to update"});
+        if (Object.keys(data).length === 0)
+            return res.status(400).json({ error: "No fields to update" });
 
         const user = await prisma.user.update({
-            where: {id: id},
+            where: { id },
             data,
-            select: {id: true, email: true, role: true}
+            select: { id: true, email: true, role: true },
         });
         logger.info("User updated", { targetUserId: id, by: caller.userId });
         res.status(200).json(user);
-    } catch(err: any){
+    } catch (err) {
         logger.error("updateUser failed", { err: String(err) });
-        res.status(500).json({error: "Internal server error"});
+        res.status(500).json({ error: "Internal server error" });
     }
 };
-export const deleteUser = async(req: AuthenticatedRequest, res: Response) =>{
+
+export const deleteUser = async (req: AuthenticatedRequest, res: Response) => {
     const id = parsePositiveInt(req.params.id);
     if (id === null) return res.status(400).json({ error: "Invalid user id" });
 
     const caller = req.user!;
+    if (caller.role !== "admin" && caller.userId !== id)
+        return res.status(403).json({ error: "Access denied" });
 
-    if(caller.role !== "admin" && caller.userId !== id) return res.status(403).json({error: "Access denied"});
+    try {
+        await prisma.user.delete({ where: { id } });
 
-    try{
-        await prisma.user.delete({where: {id: id}});
-
-        if(caller.userId === id) res.clearCookie("token", {httpOnly: true, sameSite: "lax"});
+        if (caller.userId === id) {
+            res.clearCookie("token", { httpOnly: true, sameSite: "lax" });
+        }
 
         logger.info("User deleted", { targetUserId: id, by: caller.userId });
         res.status(204).send();
-    } catch(err: any){
+    } catch (err) {
         logger.error("deleteUser failed", { err: String(err) });
-        return res.status(500).json({err: "Internal server error"});
+        res.status(500).json({ error: "Internal server error" });
     }
 };
