@@ -9,7 +9,7 @@ const BASE = "http://localhost:3000";
 let token: string | null = null;
 
 // ── HTTP helper ──────────────────────────────────────────────────────────────
-function request(method: string, path : string, body: object| null = null) {
+function request(method: string, path: string, body: object | null = null) {
   return new Promise((resolve) => {
     const bodyStr = body ? JSON.stringify(body) : null;
     const opts = {
@@ -19,8 +19,8 @@ function request(method: string, path : string, body: object| null = null) {
       method,
       headers: {
         "Content-Type": "application/json",
-        "Authorization": "",
-        } as Record<string, string | number>,
+        Authorization: "",
+      } as Record<string, string | number>,
     };
     if (token) opts.headers["Authorization"] = "Bearer " + token;
     if (bodyStr) opts.headers["Content-Length"] = Buffer.byteLength(bodyStr);
@@ -51,7 +51,7 @@ function request(method: string, path : string, body: object| null = null) {
 
 // ── Command handler ──────────────────────────────────────────────────────────
 
-async function handle(line : any) {
+async function handle(line: any) {
   const parts = line.trim().split(/\s+/);
   const cmd = parts[0];
 
@@ -111,24 +111,42 @@ Commands:
 
   // AUTH
   if (cmd === "login") {
-    const res = await new Promise<{ status: number; data: any; error?: string }>((resolve) => {
-    const body = JSON.stringify({ email: parts[1], password: parts[2] });
-    const opts = {
-        hostname: "localhost", port: 3000, path: "/auth/login", method: "POST",
-        headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(body) },
-    };
-    const req = http.request(opts, (res) => {
+    const res = await new Promise<{
+      status: number;
+      data: any;
+      error?: string;
+    }>((resolve) => {
+      const body = JSON.stringify({ email: parts[1], password: parts[2] });
+      const opts = {
+        hostname: "localhost",
+        port: 3000,
+        path: "/auth/login",
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Content-Length": Buffer.byteLength(body),
+        },
+      };
+      const req = http.request(opts, (res) => {
         let data = "";
         res.on("data", (c) => (data += c));
-        res.on("end", () => resolve({ status: res.statusCode ?? 0, data: JSON.parse(data) }));
-    });
-    req.on("error", (e) => resolve({ status: 0, data: null, error: e.message }));
-    req.write(body);
-    req.end();
+        res.on("end", () =>
+          resolve({ status: res.statusCode ?? 0, data: JSON.parse(data) }),
+        );
+      });
+      req.on("error", (e) =>
+        resolve({ status: 0, data: null, error: e.message }),
+      );
+      req.write(body);
+      req.end();
     });
     if (res.data?.token) {
       token = res.data.token;
-      console.log("Logged in as", res.data.user.email, "[" + res.data.user.role + "]");
+      console.log(
+        "Logged in as",
+        res.data.user.email,
+        "[" + res.data.user.role + "]",
+      );
     } else {
       console.log("Failed:", res.data?.error || "unknown error");
     }
@@ -136,48 +154,142 @@ Commands:
   }
 
   if (cmd === "register") {
-    await request("POST", "/auth/register", { email: parts[1], password: parts[2], role: parts[3] || "user" });
+    await request("POST", "/auth/register", {
+      email: parts[1],
+      password: parts[2],
+      role: parts[3] || "user",
+    });
     return;
   }
 
   // PRODUCTS
-  if (cmd === "list" && parts[1] === "products") { await request("GET", "/products" + (parts[2] ? "?categoryId=" + parts[2] : "")); return; }
-  if (cmd === "get"  && parts[1] === "product")  { await request("GET", "/products/" + parts[2]); return; }
-  if (cmd === "create" && parts[1] === "product"){ await request("POST", "/products", { name: parts[2], basePrice: parseFloat(parts[3]) }); return; }
-  if (cmd === "delete" && parts[1] === "product"){ await request("DELETE", "/products/" + parts[2]); return; }
+  if (cmd === "list" && parts[1] === "products") {
+    await request(
+      "GET",
+      "/products" + (parts[2] ? "?categoryId=" + parts[2] : ""),
+    );
+    return;
+  }
+  if (cmd === "get" && parts[1] === "product") {
+    await request("GET", "/products/" + parts[2]);
+    return;
+  }
+  if (cmd === "create" && parts[1] === "product") {
+    await request("POST", "/products", {
+      name: parts[2],
+      basePrice: parseFloat(parts[3]),
+    });
+    return;
+  }
+  if (cmd === "delete" && parts[1] === "product") {
+    await request("DELETE", "/products/" + parts[2]);
+    return;
+  }
 
   // VARIANTS
-  if (cmd === "list"   && parts[1] === "variants") { await request("GET", "/products/" + parts[2] + "/variants"); return; }
-  if (cmd === "create" && parts[1] === "variant")  { await request("POST", "/products/" + parts[2] + "/variants", { name: parts[3], price: parseFloat(parts[4]) }); return; }
-  if (cmd === "delete" && parts[1] === "variant")  { await request("DELETE", "/products/" + parts[2] + "/variants/" + parts[3]); return; }
+  if (cmd === "list" && parts[1] === "variants") {
+    await request("GET", "/products/" + parts[2] + "/variants");
+    return;
+  }
+  if (cmd === "create" && parts[1] === "variant") {
+    await request("POST", "/products/" + parts[2] + "/variants", {
+      name: parts[3],
+      price: parseFloat(parts[4]),
+    });
+    return;
+  }
+  if (cmd === "delete" && parts[1] === "variant") {
+    await request("DELETE", "/products/" + parts[2] + "/variants/" + parts[3]);
+    return;
+  }
 
   // CATEGORIES
-  if (cmd === "list"   && parts[1] === "categories") { await request("GET", "/categories"); return; }
-  if (cmd === "get"    && parts[1] === "category")   { await request("GET", "/categories/" + parts[2]); return; }
-  if (cmd === "create" && parts[1] === "category")   { await request("POST", "/categories", { name: parts[2] }); return; }
-  if (cmd === "delete" && parts[1] === "category")   { await request("DELETE", "/categories/" + parts[2]); return; }
-  if (cmd === "link")   { await request("POST",   "/categories/" + parts[1] + "/products/" + parts[2]); return; }
-  if (cmd === "unlink") { await request("DELETE", "/categories/" + parts[1] + "/products/" + parts[2]); return; }
+  if (cmd === "list" && parts[1] === "categories") {
+    await request("GET", "/categories");
+    return;
+  }
+  if (cmd === "get" && parts[1] === "category") {
+    await request("GET", "/categories/" + parts[2]);
+    return;
+  }
+  if (cmd === "create" && parts[1] === "category") {
+    await request("POST", "/categories", { name: parts[2] });
+    return;
+  }
+  if (cmd === "delete" && parts[1] === "category") {
+    await request("DELETE", "/categories/" + parts[2]);
+    return;
+  }
+  if (cmd === "link") {
+    await request("POST", "/categories/" + parts[1] + "/products/" + parts[2]);
+    return;
+  }
+  if (cmd === "unlink") {
+    await request(
+      "DELETE",
+      "/categories/" + parts[1] + "/products/" + parts[2],
+    );
+    return;
+  }
 
   // ORDERS
-  if (cmd === "list"   && parts[1] === "orders") { await request("GET", "/orders"); return; }
-  if (cmd === "get"    && parts[1] === "order")  { await request("GET", "/orders/" + parts[2]); return; }
-  if (cmd === "new"    && parts[1] === "order")  { await request("POST", "/orders", {}); return; }
-  if (cmd === "set"    && parts[1] === "status") { await request("PUT", "/orders/" + parts[2], { status: parts[3] }); return; }
-  if (cmd === "delete" && parts[1] === "order")  { await request("DELETE", "/orders/" + parts[2]); return; }
+  if (cmd === "list" && parts[1] === "orders") {
+    await request("GET", "/orders");
+    return;
+  }
+  if (cmd === "get" && parts[1] === "order") {
+    await request("GET", "/orders/" + parts[2]);
+    return;
+  }
+  if (cmd === "new" && parts[1] === "order") {
+    await request("POST", "/orders", {});
+    return;
+  }
+  if (cmd === "set" && parts[1] === "status") {
+    await request("PUT", "/orders/" + parts[2], { status: parts[3] });
+    return;
+  }
+  if (cmd === "delete" && parts[1] === "order") {
+    await request("DELETE", "/orders/" + parts[2]);
+    return;
+  }
 
   // ORDER ITEMS
-  if (cmd === "list"   && parts[1] === "items")  { await request("GET", "/orders/" + parts[2] + "/items"); return; }
-  if (cmd === "add"    && parts[1] === "item")   { await request("POST", "/orders/" + parts[2] + "/items", { product_variant_id: parseInt(parts[3]), quantity: parseInt(parts[4]) }); return; }
-  if (cmd === "remove" && parts[1] === "item")   { await request("DELETE", "/orders/" + parts[2] + "/items/" + parts[3]); return; }
+  if (cmd === "list" && parts[1] === "items") {
+    await request("GET", "/orders/" + parts[2] + "/items");
+    return;
+  }
+  if (cmd === "add" && parts[1] === "item") {
+    await request("POST", "/orders/" + parts[2] + "/items", {
+      product_variant_id: parseInt(parts[3]),
+      quantity: parseInt(parts[4]),
+    });
+    return;
+  }
+  if (cmd === "remove" && parts[1] === "item") {
+    await request("DELETE", "/orders/" + parts[2] + "/items/" + parts[3]);
+    return;
+  }
 
   // FAVORITES
-  if (cmd === "list"   && parts[1] === "favorites") { await request("GET", "/favorites"); return; }
-  if (cmd === "add"    && parts[1] === "favorite")  { await request("POST", "/favorites/" + parts[2]); return; }
-  if (cmd === "remove" && parts[1] === "favorite")  { await request("DELETE", "/favorites/" + parts[2]); return; }
+  if (cmd === "list" && parts[1] === "favorites") {
+    await request("GET", "/favorites");
+    return;
+  }
+  if (cmd === "add" && parts[1] === "favorite") {
+    await request("POST", "/favorites/" + parts[2]);
+    return;
+  }
+  if (cmd === "remove" && parts[1] === "favorite") {
+    await request("DELETE", "/favorites/" + parts[2]);
+    return;
+  }
 
   // USERS
-  if (cmd === "get" && parts[1] === "user") { await request("GET", "/users/" + parts[2]); return; }
+  if (cmd === "get" && parts[1] === "user") {
+    await request("GET", "/users/" + parts[2]);
+    return;
+  }
 
   console.log("Unknown command. Type 'help' for a list.");
 }

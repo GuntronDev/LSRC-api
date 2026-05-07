@@ -5,37 +5,37 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // ─────────────────────────────────────────────────────────────
 
 const prismaMock = vi.hoisted(() => ({
-    order: {
-        findMany: vi.fn(),
-        findUnique: vi.fn(),
-        create: vi.fn(),
-        update: vi.fn(),
-        delete: vi.fn(),
-    },
-    orderItem: {
-        findUnique: vi.fn(),
-        create: vi.fn(),
-        update: vi.fn(),
-        delete: vi.fn(),
-    },
-    productVariant: {
-        findUnique: vi.fn(),
-    },
+  order: {
+    findMany: vi.fn(),
+    findUnique: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+  },
+  orderItem: {
+    findUnique: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+  },
+  productVariant: {
+    findUnique: vi.fn(),
+  },
 }));
 
 vi.mock("../prisma/prismaClient.ts", () => ({
-    default: prismaMock,
+  default: prismaMock,
 }));
 
 vi.mock("../src/utils/logger.ts", () => ({
-    logger: {
-        info: vi.fn(),
-        error: vi.fn(),
-    },
+  logger: {
+    info: vi.fn(),
+    error: vi.fn(),
+  },
 }));
 
 const validationMock = vi.hoisted(() => ({
-    parsePositiveInt: vi.fn(),
+  parsePositiveInt: vi.fn(),
 }));
 
 vi.mock("../src/utils/validation.ts", () => validationMock);
@@ -51,11 +51,11 @@ const controller = await import("../controllers/orders.controller.ts");
 // ─────────────────────────────────────────────────────────────
 
 function mockRes() {
-    const res: any = {};
-    res.status = vi.fn(() => res);
-    res.json = vi.fn(() => res);
-    res.send = vi.fn(() => res);
-    return res;
+  const res: any = {};
+  res.status = vi.fn(() => res);
+  res.json = vi.fn(() => res);
+  res.send = vi.fn(() => res);
+  return res;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -63,112 +63,121 @@ function mockRes() {
 // ─────────────────────────────────────────────────────────────
 
 describe("Orders Controller - core", () => {
-    beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
-    it("getAllOrders returns orders", async () => {
-        (prismaMock.order.findMany as any).mockResolvedValue([{ id: 1 }]);
+  it("getAllOrders returns orders", async () => {
+    (prismaMock.order.findMany as any).mockResolvedValue([{ id: 1 }]);
 
-        const res = mockRes();
+    const res = mockRes();
 
-        await controller.getAllOrders({} as any, res);
+    await controller.getAllOrders({} as any, res);
 
-        expect(res.status).toHaveBeenCalledWith(200);
-        expect(res.json).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalled();
+  });
+
+  it("listUserOrders returns user orders", async () => {
+    (prismaMock.order.findMany as any).mockResolvedValue([{ id: 1 }]);
+
+    const req = { user: { userId: 1 } } as any;
+    const res = mockRes();
+
+    await controller.listUserOrders(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+
+  it("createOrder creates order", async () => {
+    (prismaMock.order.create as any).mockResolvedValue({ id: 1 });
+
+    const req = { user: { userId: 1 } } as any;
+    const res = mockRes();
+
+    await controller.createOrder(req, res);
+
+    expect(prismaMock.order.create).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(201);
+  });
+
+  it("getOrder returns 400 invalid id", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(null);
+
+    const req = {
+      params: { id: "x" },
+      user: { role: "user", userId: 1 },
+    } as any;
+    const res = mockRes();
+
+    await controller.getOrder(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+
+  it("getOrder returns 404", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(1);
+    (prismaMock.order.findUnique as any).mockResolvedValue(null);
+
+    const req = {
+      params: { id: "1" },
+      user: { role: "admin", userId: 1 },
+    } as any;
+    const res = mockRes();
+
+    await controller.getOrder(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+  });
+
+  it("getOrder denies access", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(1);
+
+    (prismaMock.order.findUnique as any).mockResolvedValue({
+      id: 1,
+      userId: 2,
     });
 
-    it("listUserOrders returns user orders", async () => {
-        (prismaMock.order.findMany as any).mockResolvedValue([{ id: 1 }]);
+    const req = {
+      params: { id: "1" },
+      user: { role: "user", userId: 1 },
+    } as any;
+    const res = mockRes();
 
-        const req = { user: { userId: 1 } } as any;
-        const res = mockRes();
+    await controller.getOrder(req, res);
 
-        await controller.listUserOrders(req, res);
+    expect(res.status).toHaveBeenCalledWith(403);
+  });
 
-        expect(res.status).toHaveBeenCalledWith(200);
+  it("updateOrderStatus updates", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(1);
+
+    (prismaMock.order.findUnique as any).mockResolvedValue({ id: 1 });
+
+    (prismaMock.order.update as any).mockResolvedValue({
+      id: 1,
+      status: "paid",
     });
 
-    it("createOrder creates order", async () => {
-        (prismaMock.order.create as any).mockResolvedValue({ id: 1 });
+    const req = { params: { id: "1" }, body: { status: "paid" } } as any;
+    const res = mockRes();
 
-        const req = { user: { userId: 1 } } as any;
-        const res = mockRes();
+    await controller.updateOrderStatus(req, res);
 
-        await controller.createOrder(req, res);
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
 
-        expect(prismaMock.order.create).toHaveBeenCalled();
-        expect(res.status).toHaveBeenCalledWith(201);
-    });
+  it("deleteOrder deletes", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(1);
 
-    it("getOrder returns 400 invalid id", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(null);
+    (prismaMock.order.findUnique as any).mockResolvedValue({ id: 1 });
 
-        const req = { params: { id: "x" }, user: { role: "user", userId: 1 } } as any;
-        const res = mockRes();
+    const req = { params: { id: "1" } } as any;
+    const res = mockRes();
 
-        await controller.getOrder(req, res);
+    await controller.deleteOrder(req, res);
 
-        expect(res.status).toHaveBeenCalledWith(400);
-    });
-
-    it("getOrder returns 404", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(1);
-        (prismaMock.order.findUnique as any).mockResolvedValue(null);
-
-        const req = { params: { id: "1" }, user: { role: "admin", userId: 1 } } as any;
-        const res = mockRes();
-
-        await controller.getOrder(req, res);
-
-        expect(res.status).toHaveBeenCalledWith(404);
-    });
-
-    it("getOrder denies access", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(1);
-
-        (prismaMock.order.findUnique as any).mockResolvedValue({
-            id: 1,
-            userId: 2,
-        });
-
-        const req = { params: { id: "1" }, user: { role: "user", userId: 1 } } as any;
-        const res = mockRes();
-
-        await controller.getOrder(req, res);
-
-        expect(res.status).toHaveBeenCalledWith(403);
-    });
-
-    it("updateOrderStatus updates", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(1);
-
-        (prismaMock.order.findUnique as any).mockResolvedValue({ id: 1 });
-
-        (prismaMock.order.update as any).mockResolvedValue({
-            id: 1,
-            status: "paid",
-        });
-
-        const req = { params: { id: "1" }, body: { status: "paid" } } as any;
-        const res = mockRes();
-
-        await controller.updateOrderStatus(req, res);
-
-        expect(res.status).toHaveBeenCalledWith(200);
-    });
-
-    it("deleteOrder deletes", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(1);
-
-        (prismaMock.order.findUnique as any).mockResolvedValue({ id: 1 });
-
-        const req = { params: { id: "1" } } as any;
-        const res = mockRes();
-
-        await controller.deleteOrder(req, res);
-
-        expect(prismaMock.order.delete).toHaveBeenCalled();
-        expect(res.status).toHaveBeenCalledWith(204);
-    });
+    expect(prismaMock.order.delete).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(204);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -176,145 +185,148 @@ describe("Orders Controller - core", () => {
 // ─────────────────────────────────────────────────────────────
 
 describe("Orders Controller - items", () => {
-    beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
-    it("listOrderItems returns items", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(1);
+  it("listOrderItems returns items", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(1);
 
-        (prismaMock.order.findUnique as any).mockResolvedValue({
-            id: 1,
-            userId: 1,
-            items: [],
-        });
-
-        const req = { params: { orderId: "1" }, user: { role: "user", userId: 1 } } as any;
-        const res = mockRes();
-
-        await controller.listOrderItems(req, res);
-
-        expect(res.status).toHaveBeenCalledWith(200);
+    (prismaMock.order.findUnique as any).mockResolvedValue({
+      id: 1,
+      userId: 1,
+      items: [],
     });
 
-    it("addOrderItem returns 400 invalid productVariantId", async () => {
-        (validationMock.parsePositiveInt as any)
-            .mockReturnValueOnce(1)
-            .mockReturnValueOnce(null);
+    const req = {
+      params: { orderId: "1" },
+      user: { role: "user", userId: 1 },
+    } as any;
+    const res = mockRes();
 
-        const req = {
-            params: { orderId: "1" },
-            body: { productVariantId: "x", quantity: 1 },
-            user: { role: "admin", userId: 1 },
-        } as any;
+    await controller.listOrderItems(req, res);
 
-        const res = mockRes();
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
 
-        await controller.addOrderItem(req, res);
+  it("addOrderItem returns 400 invalid productVariantId", async () => {
+    (validationMock.parsePositiveInt as any)
+      .mockReturnValueOnce(1)
+      .mockReturnValueOnce(null);
 
-        expect(res.status).toHaveBeenCalledWith(400);
+    const req = {
+      params: { orderId: "1" },
+      body: { productVariantId: "x", quantity: 1 },
+      user: { role: "admin", userId: 1 },
+    } as any;
+
+    const res = mockRes();
+
+    await controller.addOrderItem(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+
+  it("addOrderItem creates item", async () => {
+    (validationMock.parsePositiveInt as any)
+      .mockReturnValueOnce(1)
+      .mockReturnValueOnce(2)
+      .mockReturnValueOnce(1);
+
+    (prismaMock.order.findUnique as any).mockResolvedValue({
+      id: 1,
+      userId: 1,
+      status: "pending",
     });
 
-    it("addOrderItem creates item", async () => {
-        (validationMock.parsePositiveInt as any)
-            .mockReturnValueOnce(1)
-            .mockReturnValueOnce(2)
-            .mockReturnValueOnce(1);
-
-        (prismaMock.order.findUnique as any).mockResolvedValue({
-            id: 1,
-            userId: 1,
-            status: "pending",
-        });
-
-        (prismaMock.productVariant.findUnique as any).mockResolvedValue({
-            id: 2,
-        });
-
-        (prismaMock.orderItem.create as any).mockResolvedValue({
-            id: 1,
-        });
-
-        const req = {
-            params: { orderId: "1" },
-            body: { productVariantId: 2, quantity: 1 },
-            user: { role: "user", userId: 1 },
-        } as any;
-
-        const res = mockRes();
-
-        await controller.addOrderItem(req, res);
-
-        expect(res.status).toHaveBeenCalledWith(201);
+    (prismaMock.productVariant.findUnique as any).mockResolvedValue({
+      id: 2,
     });
 
-    it("getOrderItem returns item", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(1);
-
-        (prismaMock.orderItem.findUnique as any).mockResolvedValue({
-            id: 1,
-            orderId: 1,
-        });
-
-        (prismaMock.order.findUnique as any).mockResolvedValue({
-            id: 1,
-            userId: 1,
-        });
-
-        const req = {
-            params: { id: "1" },
-            user: { role: "user", userId: 1 },
-        } as any;
-
-        const res = mockRes();
-
-        await controller.getOrderItem(req, res);
-
-        expect(res.status).toHaveBeenCalledWith(200);
+    (prismaMock.orderItem.create as any).mockResolvedValue({
+      id: 1,
     });
 
-    it("updateOrderItem updates item", async () => {
-        (validationMock.parsePositiveInt as any)
-            .mockReturnValueOnce(1)
-            .mockReturnValueOnce(1);
+    const req = {
+      params: { orderId: "1" },
+      body: { productVariantId: 2, quantity: 1 },
+      user: { role: "user", userId: 1 },
+    } as any;
 
-        (prismaMock.order.findUnique as any).mockResolvedValue({ id: 1 });
+    const res = mockRes();
 
-        (prismaMock.orderItem.update as any).mockResolvedValue({
-            id: 1,
-        });
+    await controller.addOrderItem(req, res);
 
-        const req = {
-            params: { orderId: "1", id: "1" },
-            body: { quantity: 2 },
-        } as any;
+    expect(res.status).toHaveBeenCalledWith(201);
+  });
 
-        const res = mockRes();
+  it("getOrderItem returns item", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(1);
 
-        await controller.updateOrderItem(req, res);
-
-        expect(res.status).toHaveBeenCalledWith(200);
+    (prismaMock.orderItem.findUnique as any).mockResolvedValue({
+      id: 1,
+      orderId: 1,
     });
 
-    it("deleteOrderItem deletes item", async () => {
-        (validationMock.parsePositiveInt as any)
-            .mockReturnValueOnce(1)
-            .mockReturnValueOnce(1);
-
-        (prismaMock.order.findUnique as any).mockResolvedValue({
-            id: 1,
-            userId: 1,
-            status: "pending",
-        });
-
-        const req = {
-            params: { orderId: "1", id: "1" },
-            user: { role: "user", userId: 1 },
-        } as any;
-
-        const res = mockRes();
-
-        await controller.deleteOrderItem(req, res);
-
-        expect(prismaMock.orderItem.delete).toHaveBeenCalled();
-        expect(res.status).toHaveBeenCalledWith(204);
+    (prismaMock.order.findUnique as any).mockResolvedValue({
+      id: 1,
+      userId: 1,
     });
+
+    const req = {
+      params: { id: "1" },
+      user: { role: "user", userId: 1 },
+    } as any;
+
+    const res = mockRes();
+
+    await controller.getOrderItem(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+
+  it("updateOrderItem updates item", async () => {
+    (validationMock.parsePositiveInt as any)
+      .mockReturnValueOnce(1)
+      .mockReturnValueOnce(1);
+
+    (prismaMock.order.findUnique as any).mockResolvedValue({ id: 1 });
+
+    (prismaMock.orderItem.update as any).mockResolvedValue({
+      id: 1,
+    });
+
+    const req = {
+      params: { orderId: "1", id: "1" },
+      body: { quantity: 2 },
+    } as any;
+
+    const res = mockRes();
+
+    await controller.updateOrderItem(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+
+  it("deleteOrderItem deletes item", async () => {
+    (validationMock.parsePositiveInt as any)
+      .mockReturnValueOnce(1)
+      .mockReturnValueOnce(1);
+
+    (prismaMock.order.findUnique as any).mockResolvedValue({
+      id: 1,
+      userId: 1,
+      status: "pending",
+    });
+
+    const req = {
+      params: { orderId: "1", id: "1" },
+      user: { role: "user", userId: 1 },
+    } as any;
+
+    const res = mockRes();
+
+    await controller.deleteOrderItem(req, res);
+
+    expect(prismaMock.orderItem.delete).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(204);
+  });
 });

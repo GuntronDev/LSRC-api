@@ -5,36 +5,36 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // ─────────────────────────────────────────────────────────────
 
 const prismaMock = vi.hoisted(() => ({
-    category: {
-        findMany: vi.fn(),
-        findUnique: vi.fn(),
-        create: vi.fn(),
-        update: vi.fn(),
-        delete: vi.fn(),
-    },
-    product: {
-        findUnique: vi.fn(),
-    },
-    productCategory: {
-        create: vi.fn(),
-        delete: vi.fn(),
-    },
+  category: {
+    findMany: vi.fn(),
+    findUnique: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+  },
+  product: {
+    findUnique: vi.fn(),
+  },
+  productCategory: {
+    create: vi.fn(),
+    delete: vi.fn(),
+  },
 }));
 
 vi.mock("../prisma/prismaClient.ts", () => ({
-    default: prismaMock,
+  default: prismaMock,
 }));
 
 vi.mock("../src/utils/logger.ts", () => ({
-    logger: {
-        info: vi.fn(),
-        error: vi.fn(),
-    },
+  logger: {
+    info: vi.fn(),
+    error: vi.fn(),
+  },
 }));
 
 const validationMock = vi.hoisted(() => ({
-    sanitizeString: vi.fn(),
-    parsePositiveInt: vi.fn(),
+  sanitizeString: vi.fn(),
+  parsePositiveInt: vi.fn(),
 }));
 
 vi.mock("../src/utils/validation.ts", () => validationMock);
@@ -50,11 +50,11 @@ const controller = await import("../controllers/categories.controller.ts");
 // ─────────────────────────────────────────────────────────────
 
 function mockRes() {
-    const res: any = {};
-    res.status = vi.fn(() => res);
-    res.json = vi.fn(() => res);
-    res.send = vi.fn(() => res);
-    return res;
+  const res: any = {};
+  res.status = vi.fn(() => res);
+  res.json = vi.fn(() => res);
+  res.send = vi.fn(() => res);
+  return res;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -62,36 +62,32 @@ function mockRes() {
 // ─────────────────────────────────────────────────────────────
 
 describe("Categories Controller - listCategories", () => {
-    beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
-    it("returns categories", async () => {
-        (prismaMock.category.findMany as any).mockResolvedValue([
-            { id: 1, name: "Cat1" },
-        ]);
+  it("returns categories", async () => {
+    (prismaMock.category.findMany as any).mockResolvedValue([
+      { id: 1, name: "Cat1" },
+    ]);
 
-        const req = {} as any;
-        const res = mockRes();
+    const req = {} as any;
+    const res = mockRes();
 
-        await controller.listCategories(req, res);
+    await controller.listCategories(req, res);
 
-        expect(prismaMock.category.findMany).toHaveBeenCalledOnce();
-        expect(res.json).toHaveBeenCalledWith([
-            { id: 1, name: "Cat1" },
-        ]);
-    });
+    expect(prismaMock.category.findMany).toHaveBeenCalledOnce();
+    expect(res.json).toHaveBeenCalledWith([{ id: 1, name: "Cat1" }]);
+  });
 
-    it("handles error", async () => {
-        (prismaMock.category.findMany as any).mockRejectedValue(
-            new Error("fail")
-        );
+  it("handles error", async () => {
+    (prismaMock.category.findMany as any).mockRejectedValue(new Error("fail"));
 
-        const req = {} as any;
-        const res = mockRes();
+    const req = {} as any;
+    const res = mockRes();
 
-        await controller.listCategories(req, res);
+    await controller.listCategories(req, res);
 
-        expect(res.status).toHaveBeenCalledWith(500);
-    });
+    expect(res.status).toHaveBeenCalledWith(500);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -99,47 +95,47 @@ describe("Categories Controller - listCategories", () => {
 // ─────────────────────────────────────────────────────────────
 
 describe("Categories Controller - getCategory", () => {
-    beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
-    it("returns 400 if invalid id", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(null);
+  it("returns 400 if invalid id", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(null);
 
-        const req = { params: { id: "x" } } as any;
-        const res = mockRes();
+    const req = { params: { id: "x" } } as any;
+    const res = mockRes();
 
-        await controller.getCategory(req, res);
+    await controller.getCategory(req, res);
 
-        expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+
+  it("returns 404 if not found", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(1);
+
+    (prismaMock.category.findUnique as any).mockResolvedValue(null);
+
+    const req = { params: { id: "1" } } as any;
+    const res = mockRes();
+
+    await controller.getCategory(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+  });
+
+  it("returns category", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(1);
+
+    (prismaMock.category.findUnique as any).mockResolvedValue({
+      id: 1,
+      name: "Cat",
     });
 
-    it("returns 404 if not found", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(1);
+    const req = { params: { id: "1" } } as any;
+    const res = mockRes();
 
-        (prismaMock.category.findUnique as any).mockResolvedValue(null);
+    await controller.getCategory(req, res);
 
-        const req = { params: { id: "1" } } as any;
-        const res = mockRes();
-
-        await controller.getCategory(req, res);
-
-        expect(res.status).toHaveBeenCalledWith(404);
-    });
-
-    it("returns category", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(1);
-
-        (prismaMock.category.findUnique as any).mockResolvedValue({
-            id: 1,
-            name: "Cat",
-        });
-
-        const req = { params: { id: "1" } } as any;
-        const res = mockRes();
-
-        await controller.getCategory(req, res);
-
-        expect(res.json).toHaveBeenCalled();
-    });
+    expect(res.json).toHaveBeenCalled();
+  });
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -147,50 +143,48 @@ describe("Categories Controller - getCategory", () => {
 // ─────────────────────────────────────────────────────────────
 
 describe("Categories Controller - createCategory", () => {
-    beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
-    it("returns 400 if no name", async () => {
-        (validationMock.sanitizeString as any).mockReturnValue("");
+  it("returns 400 if no name", async () => {
+    (validationMock.sanitizeString as any).mockReturnValue("");
 
-        const req = { body: { name: "" } } as any;
-        const res = mockRes();
+    const req = { body: { name: "" } } as any;
+    const res = mockRes();
 
-        await controller.createCategory(req, res);
+    await controller.createCategory(req, res);
 
-        expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+
+  it("creates category", async () => {
+    (validationMock.sanitizeString as any).mockReturnValue("Books");
+
+    (prismaMock.category.create as any).mockResolvedValue({
+      id: 1,
+      name: "Books",
     });
 
-    it("creates category", async () => {
-        (validationMock.sanitizeString as any).mockReturnValue("Books");
+    const req = { body: { name: "Books" } } as any;
+    const res = mockRes();
 
-        (prismaMock.category.create as any).mockResolvedValue({
-            id: 1,
-            name: "Books",
-        });
+    await controller.createCategory(req, res);
 
-        const req = { body: { name: "Books" } } as any;
-        const res = mockRes();
+    expect(prismaMock.category.create).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(201);
+  });
 
-        await controller.createCategory(req, res);
+  it("handles error", async () => {
+    (validationMock.sanitizeString as any).mockReturnValue("Books");
 
-        expect(prismaMock.category.create).toHaveBeenCalled();
-        expect(res.status).toHaveBeenCalledWith(201);
-    });
+    (prismaMock.category.create as any).mockRejectedValue(new Error("fail"));
 
-    it("handles error", async () => {
-        (validationMock.sanitizeString as any).mockReturnValue("Books");
+    const req = { body: { name: "Books" } } as any;
+    const res = mockRes();
 
-        (prismaMock.category.create as any).mockRejectedValue(
-            new Error("fail")
-        );
+    await controller.createCategory(req, res);
 
-        const req = { body: { name: "Books" } } as any;
-        const res = mockRes();
-
-        await controller.createCategory(req, res);
-
-        expect(res.status).toHaveBeenCalledWith(500);
-    });
+    expect(res.status).toHaveBeenCalledWith(500);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -198,54 +192,54 @@ describe("Categories Controller - createCategory", () => {
 // ─────────────────────────────────────────────────────────────
 
 describe("Categories Controller - updateCategory", () => {
-    beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
-    it("returns 400 if invalid id", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(null);
+  it("returns 400 if invalid id", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(null);
 
-        const req = { params: { id: "x" }, body: { name: "A" } } as any;
-        const res = mockRes();
+    const req = { params: { id: "x" }, body: { name: "A" } } as any;
+    const res = mockRes();
 
-        await controller.updateCategory(req, res);
+    await controller.updateCategory(req, res);
 
-        expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+
+  it("returns 404 if not found", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(1);
+    (validationMock.sanitizeString as any).mockReturnValue("A");
+
+    (prismaMock.category.findUnique as any).mockResolvedValue(null);
+
+    const req = { params: { id: "1" }, body: { name: "A" } } as any;
+    const res = mockRes();
+
+    await controller.updateCategory(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+  });
+
+  it("updates category", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(1);
+    (validationMock.sanitizeString as any).mockReturnValue("Updated");
+
+    (prismaMock.category.findUnique as any).mockResolvedValue({
+      id: 1,
     });
 
-    it("returns 404 if not found", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(1);
-        (validationMock.sanitizeString as any).mockReturnValue("A");
-
-        (prismaMock.category.findUnique as any).mockResolvedValue(null);
-
-        const req = { params: { id: "1" }, body: { name: "A" } } as any;
-        const res = mockRes();
-
-        await controller.updateCategory(req, res);
-
-        expect(res.status).toHaveBeenCalledWith(404);
+    (prismaMock.category.update as any).mockResolvedValue({
+      id: 1,
+      name: "Updated",
     });
 
-    it("updates category", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(1);
-        (validationMock.sanitizeString as any).mockReturnValue("Updated");
+    const req = { params: { id: "1" }, body: { name: "Updated" } } as any;
+    const res = mockRes();
 
-        (prismaMock.category.findUnique as any).mockResolvedValue({
-            id: 1,
-        });
+    await controller.updateCategory(req, res);
 
-        (prismaMock.category.update as any).mockResolvedValue({
-            id: 1,
-            name: "Updated",
-        });
-
-        const req = { params: { id: "1" }, body: { name: "Updated" } } as any;
-        const res = mockRes();
-
-        await controller.updateCategory(req, res);
-
-        expect(prismaMock.category.update).toHaveBeenCalled();
-        expect(res.json).toHaveBeenCalled();
-    });
+    expect(prismaMock.category.update).toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalled();
+  });
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -253,34 +247,34 @@ describe("Categories Controller - updateCategory", () => {
 // ─────────────────────────────────────────────────────────────
 
 describe("Categories Controller - deleteCategory", () => {
-    beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
-    it("returns 404 if not found", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(1);
+  it("returns 404 if not found", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(1);
 
-        (prismaMock.category.findUnique as any).mockResolvedValue(null);
+    (prismaMock.category.findUnique as any).mockResolvedValue(null);
 
-        const req = { params: { id: "1" } } as any;
-        const res = mockRes();
+    const req = { params: { id: "1" } } as any;
+    const res = mockRes();
 
-        await controller.deleteCategory(req, res);
+    await controller.deleteCategory(req, res);
 
-        expect(res.status).toHaveBeenCalledWith(404);
-    });
+    expect(res.status).toHaveBeenCalledWith(404);
+  });
 
-    it("deletes category", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(1);
+  it("deletes category", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(1);
 
-        (prismaMock.category.findUnique as any).mockResolvedValue({ id: 1 });
+    (prismaMock.category.findUnique as any).mockResolvedValue({ id: 1 });
 
-        const req = { params: { id: "1" } } as any;
-        const res = mockRes();
+    const req = { params: { id: "1" } } as any;
+    const res = mockRes();
 
-        await controller.deleteCategory(req, res);
+    await controller.deleteCategory(req, res);
 
-        expect(prismaMock.category.delete).toHaveBeenCalled();
-        expect(res.status).toHaveBeenCalledWith(204);
-    });
+    expect(prismaMock.category.delete).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(204);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -288,43 +282,43 @@ describe("Categories Controller - deleteCategory", () => {
 // ─────────────────────────────────────────────────────────────
 
 describe("Categories Controller - addProductToCategory", () => {
-    beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
-    it("returns 400 for invalid ids", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(null);
+  it("returns 400 for invalid ids", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(null);
 
-        const req = { params: {} } as any;
-        const res = mockRes();
+    const req = { params: {} } as any;
+    const res = mockRes();
 
-        await controller.addProductToCategory(req, res);
+    await controller.addProductToCategory(req, res);
 
-        expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+
+  it("creates relation", async () => {
+    (validationMock.parsePositiveInt as any)
+      .mockReturnValueOnce(1)
+      .mockReturnValueOnce(2);
+
+    (prismaMock.category.findUnique as any).mockResolvedValue({ id: 1 });
+    (prismaMock.product.findUnique as any).mockResolvedValue({ id: 2 });
+
+    (prismaMock.productCategory.create as any).mockResolvedValue({
+      categoryId: 1,
+      productId: 2,
     });
 
-    it("creates relation", async () => {
-        (validationMock.parsePositiveInt as any)
-            .mockReturnValueOnce(1)
-            .mockReturnValueOnce(2);
+    const req = {
+      params: { categoryId: "1", productId: "2" },
+    } as any;
 
-        (prismaMock.category.findUnique as any).mockResolvedValue({ id: 1 });
-        (prismaMock.product.findUnique as any).mockResolvedValue({ id: 2 });
+    const res = mockRes();
 
-        (prismaMock.productCategory.create as any).mockResolvedValue({
-            categoryId: 1,
-            productId: 2,
-        });
+    await controller.addProductToCategory(req, res);
 
-        const req = {
-            params: { categoryId: "1", productId: "2" },
-        } as any;
-
-        const res = mockRes();
-
-        await controller.addProductToCategory(req, res);
-
-        expect(prismaMock.productCategory.create).toHaveBeenCalled();
-        expect(res.status).toHaveBeenCalledWith(201);
-    });
+    expect(prismaMock.productCategory.create).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(201);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -332,35 +326,35 @@ describe("Categories Controller - addProductToCategory", () => {
 // ─────────────────────────────────────────────────────────────
 
 describe("Categories Controller - removeProductFromCategory", () => {
-    beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
-    it("returns 400 for invalid ids", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(null);
+  it("returns 400 for invalid ids", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(null);
 
-        const req = { params: {} } as any;
-        const res = mockRes();
+    const req = { params: {} } as any;
+    const res = mockRes();
 
-        await controller.removeProductFromCategory(req, res);
+    await controller.removeProductFromCategory(req, res);
 
-        expect(res.status).toHaveBeenCalledWith(400);
-    });
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
 
-    it("deletes relation", async () => {
-        (validationMock.parsePositiveInt as any)
-            .mockReturnValueOnce(1)
-            .mockReturnValueOnce(2);
+  it("deletes relation", async () => {
+    (validationMock.parsePositiveInt as any)
+      .mockReturnValueOnce(1)
+      .mockReturnValueOnce(2);
 
-        (prismaMock.productCategory.delete as any).mockResolvedValue({});
+    (prismaMock.productCategory.delete as any).mockResolvedValue({});
 
-        const req = {
-            params: { categoryId: "1", productId: "2" },
-        } as any;
+    const req = {
+      params: { categoryId: "1", productId: "2" },
+    } as any;
 
-        const res = mockRes();
+    const res = mockRes();
 
-        await controller.removeProductFromCategory(req, res);
+    await controller.removeProductFromCategory(req, res);
 
-        expect(prismaMock.productCategory.delete).toHaveBeenCalled();
-        expect(res.status).toHaveBeenCalledWith(204);
-    });
+    expect(prismaMock.productCategory.delete).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(204);
+  });
 });

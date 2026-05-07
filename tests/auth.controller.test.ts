@@ -12,50 +12,47 @@ vi.stubEnv("NODE_ENV", "test");
 // ─────────────────────────────────────────────────────────────
 
 const prismaMock = vi.hoisted(() => ({
-    user: {
-        findUnique: vi.fn(),
-        create: vi.fn(),
-    },
+  user: {
+    findUnique: vi.fn(),
+    create: vi.fn(),
+  },
 }));
 
 vi.mock("../prisma/prismaClient.ts", () => ({
-    default: prismaMock,
+  default: prismaMock,
 }));
 
 const bcryptMock = vi.hoisted(() => ({
-    hash: vi.fn(),
-    compare: vi.fn(),
+  hash: vi.fn(),
+  compare: vi.fn(),
 }));
 
 vi.mock("bcryptjs", () => ({
-    default: bcryptMock,
+  default: bcryptMock,
 }));
 
 const jwtMock = vi.hoisted(() => ({
-    sign: vi.fn(),
+  sign: vi.fn(),
 }));
 
 vi.mock("jsonwebtoken", () => ({
-    default: jwtMock,
+  default: jwtMock,
 }));
 
 vi.mock("../src/utils/logger.ts", () => ({
-    logger: {
-        info: vi.fn(),
-        error: vi.fn(),
-    },
+  logger: {
+    info: vi.fn(),
+    error: vi.fn(),
+  },
 }));
 
 vi.mock("../src/utils/validation.ts", () => ({
-    sanitizeString: (v: any) => v,
-    isValidEmail: vi.fn(),
-    isValidPassword: vi.fn(),
+  sanitizeString: (v: any) => v,
+  isValidEmail: vi.fn(),
+  isValidPassword: vi.fn(),
 }));
 
-import {
-    isValidEmail,
-    isValidPassword,
-} from "../src/utils/validation.ts";
+import { isValidEmail, isValidPassword } from "../src/utils/validation.ts";
 
 // ─────────────────────────────────────────────────────────────
 // IMPORTANT: import AFTER env + mocks
@@ -68,12 +65,12 @@ const controller = await import("../controllers/auth.controller.ts");
 // ─────────────────────────────────────────────────────────────
 
 function mockRes() {
-    const res: any = {};
-    res.status = vi.fn(() => res);
-    res.json = vi.fn(() => res);
-    res.cookie = vi.fn(() => res);
-    res.clearCookie = vi.fn(() => res);
-    return res;
+  const res: any = {};
+  res.status = vi.fn(() => res);
+  res.json = vi.fn(() => res);
+  res.cookie = vi.fn(() => res);
+  res.clearCookie = vi.fn(() => res);
+  return res;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -81,86 +78,92 @@ function mockRes() {
 // ─────────────────────────────────────────────────────────────
 
 describe("Auth Controller - register", () => {
-    beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
-    it("returns 400 if invalid email", async () => {
-        (isValidEmail as any).mockReturnValue(false);
-        (isValidPassword as any).mockReturnValue(true);
+  it("returns 400 if invalid email", async () => {
+    (isValidEmail as any).mockReturnValue(false);
+    (isValidPassword as any).mockReturnValue(true);
 
-        const req = { body: { email: "bad", password: "password123" } } as any;
-        const res = mockRes();
+    const req = { body: { email: "bad", password: "password123" } } as any;
+    const res = mockRes();
 
-        await controller.register(req, res);
+    await controller.register(req, res);
 
-        expect(res.status).toHaveBeenCalledWith(400);
-        expect(res.json).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalled();
+  });
+
+  it("returns 400 if invalid password", async () => {
+    (isValidEmail as any).mockReturnValue(true);
+    (isValidPassword as any).mockReturnValue(false);
+
+    const req = { body: { email: "test@test.com", password: "123" } } as any;
+    const res = mockRes();
+
+    await controller.register(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+
+  it("returns 409 if email already exists", async () => {
+    (isValidEmail as any).mockReturnValue(true);
+    (isValidPassword as any).mockReturnValue(true);
+
+    (prismaMock.user.findUnique as any).mockResolvedValue({
+      id: 1,
+      email: "test@test.com",
     });
 
-    it("returns 400 if invalid password", async () => {
-        (isValidEmail as any).mockReturnValue(true);
-        (isValidPassword as any).mockReturnValue(false);
+    const req = {
+      body: { email: "test@test.com", password: "password123" },
+    } as any;
+    const res = mockRes();
 
-        const req = { body: { email: "test@test.com", password: "123" } } as any;
-        const res = mockRes();
+    await controller.register(req, res);
 
-        await controller.register(req, res);
+    expect(res.status).toHaveBeenCalledWith(409);
+  });
 
-        expect(res.status).toHaveBeenCalledWith(400);
+  it("creates user successfully", async () => {
+    (isValidEmail as any).mockReturnValue(true);
+    (isValidPassword as any).mockReturnValue(true);
+
+    (prismaMock.user.findUnique as any).mockResolvedValue(null);
+    (bcryptMock.hash as any).mockResolvedValue("hashed_pw");
+
+    (prismaMock.user.create as any).mockResolvedValue({
+      id: 1,
+      email: "test@test.com",
+      role: "user",
     });
 
-    it("returns 409 if email already exists", async () => {
-        (isValidEmail as any).mockReturnValue(true);
-        (isValidPassword as any).mockReturnValue(true);
+    const req = {
+      body: { email: "test@test.com", password: "password123" },
+    } as any;
+    const res = mockRes();
 
-        (prismaMock.user.findUnique as any).mockResolvedValue({
-            id: 1,
-            email: "test@test.com",
-        });
+    await controller.register(req, res);
 
-        const req = { body: { email: "test@test.com", password: "password123" } } as any;
-        const res = mockRes();
+    expect(bcryptMock.hash).toHaveBeenCalled();
+    expect(prismaMock.user.create).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(201);
+  });
 
-        await controller.register(req, res);
+  it("handles server error", async () => {
+    (isValidEmail as any).mockReturnValue(true);
+    (isValidPassword as any).mockReturnValue(true);
 
-        expect(res.status).toHaveBeenCalledWith(409);
-    });
+    (prismaMock.user.findUnique as any).mockRejectedValue(new Error("db fail"));
 
-    it("creates user successfully", async () => {
-        (isValidEmail as any).mockReturnValue(true);
-        (isValidPassword as any).mockReturnValue(true);
+    const req = {
+      body: { email: "test@test.com", password: "password123" },
+    } as any;
+    const res = mockRes();
 
-        (prismaMock.user.findUnique as any).mockResolvedValue(null);
-        (bcryptMock.hash as any).mockResolvedValue("hashed_pw");
+    await controller.register(req, res);
 
-        (prismaMock.user.create as any).mockResolvedValue({
-            id: 1,
-            email: "test@test.com",
-            role: "user",
-        });
-
-        const req = { body: { email: "test@test.com", password: "password123" } } as any;
-        const res = mockRes();
-
-        await controller.register(req, res);
-
-        expect(bcryptMock.hash).toHaveBeenCalled();
-        expect(prismaMock.user.create).toHaveBeenCalled();
-        expect(res.status).toHaveBeenCalledWith(201);
-    });
-
-    it("handles server error", async () => {
-        (isValidEmail as any).mockReturnValue(true);
-        (isValidPassword as any).mockReturnValue(true);
-
-        (prismaMock.user.findUnique as any).mockRejectedValue(new Error("db fail"));
-
-        const req = { body: { email: "test@test.com", password: "password123" } } as any;
-        const res = mockRes();
-
-        await controller.register(req, res);
-
-        expect(res.status).toHaveBeenCalledWith(500);
-    });
+    expect(res.status).toHaveBeenCalledWith(500);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -168,101 +171,101 @@ describe("Auth Controller - register", () => {
 // ─────────────────────────────────────────────────────────────
 
 describe("Auth Controller - login", () => {
-    beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
-    it("returns 400 if invalid email", async () => {
-        (isValidEmail as any).mockReturnValue(false);
+  it("returns 400 if invalid email", async () => {
+    (isValidEmail as any).mockReturnValue(false);
 
-        const req = { body: { email: "bad", password: "123" } } as any;
-        const res = mockRes();
+    const req = { body: { email: "bad", password: "123" } } as any;
+    const res = mockRes();
 
-        await controller.login(req, res);
+    await controller.login(req, res);
 
-        expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+
+  it("returns 400 if password missing", async () => {
+    (isValidEmail as any).mockReturnValue(true);
+
+    const req = { body: { email: "test@test.com" } } as any;
+    const res = mockRes();
+
+    await controller.login(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+
+  it("returns 401 if user not found", async () => {
+    (isValidEmail as any).mockReturnValue(true);
+    (prismaMock.user.findUnique as any).mockResolvedValue(null);
+
+    const req = { body: { email: "test@test.com", password: "123" } } as any;
+    const res = mockRes();
+
+    await controller.login(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+  });
+
+  it("returns 401 if password incorrect", async () => {
+    (isValidEmail as any).mockReturnValue(true);
+
+    (prismaMock.user.findUnique as any).mockResolvedValue({
+      id: 1,
+      email: "test@test.com",
+      password: "hashed",
+      role: "user",
     });
 
-    it("returns 400 if password missing", async () => {
-        (isValidEmail as any).mockReturnValue(true);
+    (bcryptMock.compare as any).mockResolvedValue(false);
 
-        const req = { body: { email: "test@test.com" } } as any;
-        const res = mockRes();
+    const req = { body: { email: "test@test.com", password: "wrong" } } as any;
+    const res = mockRes();
 
-        await controller.login(req, res);
+    await controller.login(req, res);
 
-        expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.status).toHaveBeenCalledWith(401);
+  });
+
+  it("logs in successfully", async () => {
+    (isValidEmail as any).mockReturnValue(true);
+
+    (prismaMock.user.findUnique as any).mockResolvedValue({
+      id: 1,
+      email: "test@test.com",
+      password: "hashed",
+      role: "user",
     });
 
-    it("returns 401 if user not found", async () => {
-        (isValidEmail as any).mockReturnValue(true);
-        (prismaMock.user.findUnique as any).mockResolvedValue(null);
+    (bcryptMock.compare as any).mockResolvedValue(true);
+    (jwtMock.sign as any).mockReturnValue("token");
 
-        const req = { body: { email: "test@test.com", password: "123" } } as any;
-        const res = mockRes();
+    const req = { body: { email: "test@test.com", password: "123" } } as any;
+    const res = mockRes();
 
-        await controller.login(req, res);
+    await controller.login(req, res);
 
-        expect(res.status).toHaveBeenCalledWith(401);
-    });
+    expect(jwtMock.sign).toHaveBeenCalled();
+    expect(res.cookie).toHaveBeenCalledWith(
+      "token",
+      "token",
+      expect.any(Object),
+    );
+    expect(res.json).toHaveBeenCalled();
+  });
 
-    it("returns 401 if password incorrect", async () => {
-        (isValidEmail as any).mockReturnValue(true);
+  it("handles login error", async () => {
+    (isValidEmail as any).mockReturnValue(true);
 
-        (prismaMock.user.findUnique as any).mockResolvedValue({
-            id: 1,
-            email: "test@test.com",
-            password: "hashed",
-            role: "user",
-        });
+    (prismaMock.user.findUnique as any).mockRejectedValue(new Error("fail"));
 
-        (bcryptMock.compare as any).mockResolvedValue(false);
+    const req = { body: { email: "test@test.com", password: "123" } } as any;
+    const res = mockRes();
 
-        const req = { body: { email: "test@test.com", password: "wrong" } } as any;
-        const res = mockRes();
+    await controller.login(req, res);
 
-        await controller.login(req, res);
-
-        expect(res.status).toHaveBeenCalledWith(401);
-    });
-
-    it("logs in successfully", async () => {
-        (isValidEmail as any).mockReturnValue(true);
-
-        (prismaMock.user.findUnique as any).mockResolvedValue({
-            id: 1,
-            email: "test@test.com",
-            password: "hashed",
-            role: "user",
-        });
-
-        (bcryptMock.compare as any).mockResolvedValue(true);
-        (jwtMock.sign as any).mockReturnValue("token");
-
-        const req = { body: { email: "test@test.com", password: "123" } } as any;
-        const res = mockRes();
-
-        await controller.login(req, res);
-
-        expect(jwtMock.sign).toHaveBeenCalled();
-        expect(res.cookie).toHaveBeenCalledWith(
-            "token",
-            "token",
-            expect.any(Object)
-        );
-        expect(res.json).toHaveBeenCalled();
-    });
-
-    it("handles login error", async () => {
-        (isValidEmail as any).mockReturnValue(true);
-
-        (prismaMock.user.findUnique as any).mockRejectedValue(new Error("fail"));
-
-        const req = { body: { email: "test@test.com", password: "123" } } as any;
-        const res = mockRes();
-
-        await controller.login(req, res);
-
-        expect(res.status).toHaveBeenCalledWith(500);
-    });
+    expect(res.status).toHaveBeenCalledWith(500);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -270,19 +273,16 @@ describe("Auth Controller - login", () => {
 // ─────────────────────────────────────────────────────────────
 
 describe("Auth Controller - logout", () => {
-    it("clears cookie and returns message", async () => {
-        const req = {} as any;
-        const res = mockRes();
+  it("clears cookie and returns message", async () => {
+    const req = {} as any;
+    const res = mockRes();
 
-        controller.logout(req, res);
+    controller.logout(req, res);
 
-        expect(res.clearCookie).toHaveBeenCalledWith(
-            "token",
-            expect.any(Object)
-        );
+    expect(res.clearCookie).toHaveBeenCalledWith("token", expect.any(Object));
 
-        expect(res.json).toHaveBeenCalledWith({
-            message: "Logged out",
-        });
+    expect(res.json).toHaveBeenCalledWith({
+      message: "Logged out",
     });
+  });
 });

@@ -5,33 +5,33 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // ─────────────────────────────────────────────────────────────
 
 const prismaMock = vi.hoisted(() => ({
-    user: {
-        findUnique: vi.fn(),
-    },
-    product: {
-        findUnique: vi.fn(),
-    },
-    userFavorite: {
-        findMany: vi.fn(),
-        findUnique: vi.fn(),
-        create: vi.fn(),
-        delete: vi.fn(),
-    },
+  user: {
+    findUnique: vi.fn(),
+  },
+  product: {
+    findUnique: vi.fn(),
+  },
+  userFavorite: {
+    findMany: vi.fn(),
+    findUnique: vi.fn(),
+    create: vi.fn(),
+    delete: vi.fn(),
+  },
 }));
 
 vi.mock("../prisma/prismaClient.ts", () => ({
-    default: prismaMock,
+  default: prismaMock,
 }));
 
 vi.mock("../src/utils/logger.ts", () => ({
-    logger: {
-        info: vi.fn(),
-        error: vi.fn(),
-    },
+  logger: {
+    info: vi.fn(),
+    error: vi.fn(),
+  },
 }));
 
 const validationMock = vi.hoisted(() => ({
-    parsePositiveInt: vi.fn(),
+  parsePositiveInt: vi.fn(),
 }));
 
 vi.mock("../src/utils/validation.ts", () => validationMock);
@@ -47,11 +47,11 @@ const controller = await import("../controllers/favorites.controller.ts");
 // ─────────────────────────────────────────────────────────────
 
 function mockRes() {
-    const res: any = {};
-    res.status = vi.fn(() => res);
-    res.json = vi.fn(() => res);
-    res.send = vi.fn(() => res);
-    return res;
+  const res: any = {};
+  res.status = vi.fn(() => res);
+  res.json = vi.fn(() => res);
+  res.send = vi.fn(() => res);
+  return res;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -59,38 +59,38 @@ function mockRes() {
 // ─────────────────────────────────────────────────────────────
 
 describe("Favorites Controller - listFavorites", () => {
-    beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
-    it("returns favorites", async () => {
-        (prismaMock.userFavorite.findMany as any).mockResolvedValue([
-            {
-                product: { id: 1, name: "P1", variants: [] },
-            },
-        ]);
+  it("returns favorites", async () => {
+    (prismaMock.userFavorite.findMany as any).mockResolvedValue([
+      {
+        product: { id: 1, name: "P1", variants: [] },
+      },
+    ]);
 
-        const req = { user: { userId: 1 } } as any;
-        const res = mockRes();
+    const req = { user: { userId: 1 } } as any;
+    const res = mockRes();
 
-        await controller.listFavorites(req, res);
+    await controller.listFavorites(req, res);
 
-        expect(res.status).toHaveBeenCalledWith(200);
-        expect(res.json).toHaveBeenCalledWith([
-            { id: 1, name: "P1", variants: [] },
-        ]);
-    });
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith([
+      { id: 1, name: "P1", variants: [] },
+    ]);
+  });
 
-    it("handles error", async () => {
-        (prismaMock.userFavorite.findMany as any).mockRejectedValue(
-            new Error("fail")
-        );
+  it("handles error", async () => {
+    (prismaMock.userFavorite.findMany as any).mockRejectedValue(
+      new Error("fail"),
+    );
 
-        const req = { user: { userId: 1 } } as any;
-        const res = mockRes();
+    const req = { user: { userId: 1 } } as any;
+    const res = mockRes();
 
-        await controller.listFavorites(req, res);
+    await controller.listFavorites(req, res);
 
-        expect(res.status).toHaveBeenCalledWith(500);
-    });
+    expect(res.status).toHaveBeenCalledWith(500);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -98,52 +98,52 @@ describe("Favorites Controller - listFavorites", () => {
 // ─────────────────────────────────────────────────────────────
 
 describe("Favorites Controller - getUserFavorite", () => {
-    beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
-    it("returns 400 invalid userId", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(null);
+  it("returns 400 invalid userId", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(null);
 
-        const req = { params: { userId: "x" } } as any;
-        const res = mockRes();
+    const req = { params: { userId: "x" } } as any;
+    const res = mockRes();
 
-        await controller.getUserFavorite(req, res);
+    await controller.getUserFavorite(req, res);
 
-        expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+
+  it("returns 404 user not found", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(1);
+    (prismaMock.user.findUnique as any).mockResolvedValue(null);
+
+    const req = { params: { userId: "1" } } as any;
+    const res = mockRes();
+
+    await controller.getUserFavorite(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+  });
+
+  it("returns favorites list", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(1);
+
+    (prismaMock.user.findUnique as any).mockResolvedValue({
+      id: 1,
     });
 
-    it("returns 404 user not found", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(1);
-        (prismaMock.user.findUnique as any).mockResolvedValue(null);
+    (prismaMock.userFavorite.findMany as any).mockResolvedValue([
+      {
+        product: { id: 1, name: "P1", variants: [] },
+      },
+    ]);
 
-        const req = { params: { userId: "1" } } as any;
-        const res = mockRes();
+    const req = { params: { userId: "1" } } as any;
+    const res = mockRes();
 
-        await controller.getUserFavorite(req, res);
+    await controller.getUserFavorite(req, res);
 
-        expect(res.status).toHaveBeenCalledWith(404);
-    });
-
-    it("returns favorites list", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(1);
-
-        (prismaMock.user.findUnique as any).mockResolvedValue({
-            id: 1,
-        });
-
-        (prismaMock.userFavorite.findMany as any).mockResolvedValue([
-            {
-                product: { id: 1, name: "P1", variants: [] },
-            },
-        ]);
-
-        const req = { params: { userId: "1" } } as any;
-        const res = mockRes();
-
-        await controller.getUserFavorite(req, res);
-
-        expect(res.status).toHaveBeenCalledWith(200);
-        expect(res.json).toHaveBeenCalled();
-    });
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalled();
+  });
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -151,84 +151,84 @@ describe("Favorites Controller - getUserFavorite", () => {
 // ─────────────────────────────────────────────────────────────
 
 describe("Favorites Controller - addFavorite", () => {
-    beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
-    it("returns 400 invalid productId", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(null);
+  it("returns 400 invalid productId", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(null);
 
-        const req = {
-            user: { userId: 1 },
-            params: { productId: "x" },
-        } as any;
+    const req = {
+      user: { userId: 1 },
+      params: { productId: "x" },
+    } as any;
 
-        const res = mockRes();
+    const res = mockRes();
 
-        await controller.addFavorite(req, res);
+    await controller.addFavorite(req, res);
 
-        expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+
+  it("returns 404 product not found", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(1);
+    (prismaMock.product.findUnique as any).mockResolvedValue(null);
+
+    const req = {
+      user: { userId: 1 },
+      params: { productId: "1" },
+    } as any;
+
+    const res = mockRes();
+
+    await controller.addFavorite(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+  });
+
+  it("returns 409 if already favorited", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(1);
+    (prismaMock.product.findUnique as any).mockResolvedValue({ id: 1 });
+
+    (prismaMock.userFavorite.findUnique as any).mockResolvedValue({
+      userId: 1,
+      productId: 1,
     });
 
-    it("returns 404 product not found", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(1);
-        (prismaMock.product.findUnique as any).mockResolvedValue(null);
+    const req = {
+      user: { userId: 1 },
+      params: { productId: "1" },
+    } as any;
 
-        const req = {
-            user: { userId: 1 },
-            params: { productId: "1" },
-        } as any;
+    const res = mockRes();
 
-        const res = mockRes();
+    await controller.addFavorite(req, res);
 
-        await controller.addFavorite(req, res);
+    expect(res.status).toHaveBeenCalledWith(409);
+  });
 
-        expect(res.status).toHaveBeenCalledWith(404);
+  it("creates favorite", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(1);
+
+    (prismaMock.product.findUnique as any).mockResolvedValue({ id: 1 });
+
+    (prismaMock.userFavorite.findUnique as any).mockResolvedValue(null);
+
+    (prismaMock.userFavorite.create as any).mockResolvedValue({
+      userId: 1,
+      productId: 1,
     });
 
-    it("returns 409 if already favorited", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(1);
-        (prismaMock.product.findUnique as any).mockResolvedValue({ id: 1 });
+    const req = {
+      user: { userId: 1 },
+      params: { productId: "1" },
+    } as any;
 
-        (prismaMock.userFavorite.findUnique as any).mockResolvedValue({
-            userId: 1,
-            productId: 1,
-        });
+    const res = mockRes();
 
-        const req = {
-            user: { userId: 1 },
-            params: { productId: "1" },
-        } as any;
+    await controller.addFavorite(req, res);
 
-        const res = mockRes();
-
-        await controller.addFavorite(req, res);
-
-        expect(res.status).toHaveBeenCalledWith(409);
-    });
-
-    it("creates favorite", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(1);
-
-        (prismaMock.product.findUnique as any).mockResolvedValue({ id: 1 });
-
-        (prismaMock.userFavorite.findUnique as any).mockResolvedValue(null);
-
-        (prismaMock.userFavorite.create as any).mockResolvedValue({
-            userId: 1,
-            productId: 1,
-        });
-
-        const req = {
-            user: { userId: 1 },
-            params: { productId: "1" },
-        } as any;
-
-        const res = mockRes();
-
-        await controller.addFavorite(req, res);
-
-        expect(prismaMock.userFavorite.create).toHaveBeenCalled();
-        expect(res.status).toHaveBeenCalledWith(201);
-    });
+    expect(prismaMock.userFavorite.create).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(201);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -236,55 +236,55 @@ describe("Favorites Controller - addFavorite", () => {
 // ─────────────────────────────────────────────────────────────
 
 describe("Favorites Controller - deleteFavorite", () => {
-    beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
-    it("returns 400 invalid productId", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(null);
+  it("returns 400 invalid productId", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(null);
 
-        const req = {
-            user: { userId: 1 },
-            params: { productId: "x" },
-        } as any;
+    const req = {
+      user: { userId: 1 },
+      params: { productId: "x" },
+    } as any;
 
-        const res = mockRes();
+    const res = mockRes();
 
-        await controller.deleteFavorite(req, res);
+    await controller.deleteFavorite(req, res);
 
-        expect(res.status).toHaveBeenCalledWith(400);
-    });
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
 
-    it("returns 404 product not found", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(1);
-        (prismaMock.product.findUnique as any).mockResolvedValue(null);
+  it("returns 404 product not found", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(1);
+    (prismaMock.product.findUnique as any).mockResolvedValue(null);
 
-        const req = {
-            user: { userId: 1 },
-            params: { productId: "1" },
-        } as any;
+    const req = {
+      user: { userId: 1 },
+      params: { productId: "1" },
+    } as any;
 
-        const res = mockRes();
+    const res = mockRes();
 
-        await controller.deleteFavorite(req, res);
+    await controller.deleteFavorite(req, res);
 
-        expect(res.status).toHaveBeenCalledWith(404);
-    });
+    expect(res.status).toHaveBeenCalledWith(404);
+  });
 
-    it("deletes favorite", async () => {
-        (validationMock.parsePositiveInt as any).mockReturnValue(1);
-        (prismaMock.product.findUnique as any).mockResolvedValue({ id: 1 });
+  it("deletes favorite", async () => {
+    (validationMock.parsePositiveInt as any).mockReturnValue(1);
+    (prismaMock.product.findUnique as any).mockResolvedValue({ id: 1 });
 
-        (prismaMock.userFavorite.delete as any).mockResolvedValue({});
+    (prismaMock.userFavorite.delete as any).mockResolvedValue({});
 
-        const req = {
-            user: { userId: 1 },
-            params: { productId: "1" },
-        } as any;
+    const req = {
+      user: { userId: 1 },
+      params: { productId: "1" },
+    } as any;
 
-        const res = mockRes();
+    const res = mockRes();
 
-        await controller.deleteFavorite(req, res);
+    await controller.deleteFavorite(req, res);
 
-        expect(prismaMock.userFavorite.delete).toHaveBeenCalled();
-        expect(res.status).toHaveBeenCalledWith(204);
-    });
+    expect(prismaMock.userFavorite.delete).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(204);
+  });
 });

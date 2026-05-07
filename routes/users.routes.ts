@@ -1,5 +1,10 @@
 import express from "express";
-import { getUser, updateUser, deleteUser, me } from "../controllers/users.controller";
+import {
+  getUser,
+  updateUser,
+  deleteUser,
+  me,
+} from "../controllers/users.controller";
 import { authenticate, requireAdmin } from "../middlewares/Auth.middleware.ts";
 
 const router = express.Router();
