@@ -1,6 +1,11 @@
 import express from "express";
-import {listFavorites, getUserFavorite, addFavorite, deleteFavorite} from "../controllers/favorites.controller.ts";
-import { authenticate, requireAdmin} from "../middlewares/Auth.middleware.ts";
+import {
+  listFavorites,
+  getUserFavorite,
+  addFavorite,
+  deleteFavorite,
+} from "../controllers/favorites.controller.ts";
+import { authenticate, requireAdmin } from "../middlewares/Auth.middleware.ts";
 
 const router = express.Router();
 

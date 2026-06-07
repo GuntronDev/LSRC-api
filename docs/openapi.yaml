@@ -1,146 +1,1189 @@
 openapi: 3.0.3
 info:
-  title: Laser-cut shop API
+  title: Laser-Cut Products Shop API
+  description: |
+    REST API backend pro e-shop s laserově řezanými produkty.
+    
+    ## Autentizace
+    API používá JWT token uložený v `httpOnly` cookie `token`.
+    Po úspěšném přihlášení (`POST /auth/login`) se cookie nastaví automaticky
+    a prohlížeč ji odesílá s každým dalším požadavkem.
+    
+    ## Role
+    - **user** — přihlášený zákazník
+    - **admin** — administrátor s plným přístupem
   version: 1.0.0
-  description: This project is backend for e-shop, which will sell laser-cut products. It is students project for the subject of "web backend", therefor it will not be actually used. 
+  contact:
+    url: https://github.com/SSPS-Cajthaml-Trainee/dvop-zp-2025-2026-jozif
 
 servers:
   - url: http://localhost:3000
-    description: Local server
+    description: Lokální vývojový server
 
+tags:
+  - name: Auth
+    description: Registrace, přihlášení a odhlášení
+  - name: Products
+    description: Správa produktů
+  - name: Variants
+    description: Varianty produktů (velikost, materiál apod.)
+  - name: Categories
+    description: Kategorie produktů
+  - name: Orders
+    description: Objednávky
+  - name: OrderItems
+    description: Položky objednávek
+  - name: Favorites
+    description: Oblíbené produkty uživatele
+  - name: Users
+    description: Správa uživatelů
+
+# ─────────────────────────────────────────────
+# Reusable components
+# ─────────────────────────────────────────────
 components:
-  securitySchemes:
-    BearerAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
-
   schemas:
     User:
       type: object
       properties:
         id:
           type: integer
+          example: 1
         email:
           type: string
-        password:
-          type: string
+          format: email
+          example: user@example.com
         role:
           type: string
           enum: [user, admin]
-      required:
-        - email
-        - password
-        - role
+          example: user
 
     Product:
       type: object
       properties:
         id:
           type: integer
+          example: 1
         name:
           type: string
+          example: Dřevěný rámeček
         description:
           type: string
+          nullable: true
+          example: Rámeček z březové překližky 3mm
         basePrice:
-          type: number
-          format: float
-      required:
-        - name
-        - basePrice
+          type: string
+          description: Cena jako desetinné číslo (Decimal)
+          example: "299.99"
+
+    ProductDetail:
+      allOf:
+        - $ref: '#/components/schemas/Product'
+        - type: object
+          properties:
+            variants:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProductVariant'
+            categories:
+              type: array
+              items:
+                type: object
+                properties:
+                  category:
+                    $ref: '#/components/schemas/Category'
 
     ProductVariant:
       type: object
       properties:
         id:
           type: integer
-        product_id:
-          type: integer
+          example: 1
         name:
           type: string
+          example: A4 - bříza
         price:
-          type: number
-          format: float
-      required:
-        - product_id
-        - name
-        - price
+          type: string
+          description: Cena jako desetinné číslo
+          example: "349.99"
+        productId:
+          type: integer
+          example: 1
 
     Category:
       type: object
       properties:
         id:
           type: integer
+          example: 1
         name:
           type: string
-      required:
-        - name
+          example: Dekorace
+
+    CategoryDetail:
+      allOf:
+        - $ref: '#/components/schemas/Category'
+        - type: object
+          properties:
+            products:
+              type: array
+              items:
+                type: object
+                properties:
+                  product:
+                    $ref: '#/components/schemas/Product'
 
     Order:
       type: object
       properties:
         id:
           type: integer
-        user_id:
-          type: integer
+          example: 1
         status:
           type: string
           enum: [pending, paid, shipped]
-        created_at:
+          example: pending
+        createdAt:
           type: string
           format: date-time
-      required:
-        - user_id
-        - status
+          example: "2026-05-07T18:00:00.000Z"
+        userId:
+          type: integer
+          example: 1
+
+    OrderDetail:
+      allOf:
+        - $ref: '#/components/schemas/Order'
+        - type: object
+          properties:
+            user:
+              type: object
+              properties:
+                id:
+                  type: integer
+                email:
+                  type: string
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/OrderItemDetail'
 
     OrderItem:
       type: object
       properties:
         id:
           type: integer
-        order_id:
-          type: integer
-        productVariantId:
-          type: integer
+          example: 1
         quantity:
           type: integer
-      required:
-        - order_id
-        - product_variant_id
-        - quantity
+          example: 2
+        orderId:
+          type: integer
+          example: 1
+        productVariantId:
+          type: integer
+          example: 3
 
-    UserFavorite:
+    OrderItemDetail:
+      allOf:
+        - $ref: '#/components/schemas/OrderItem'
+        - type: object
+          properties:
+            productVariant:
+              allOf:
+                - $ref: '#/components/schemas/ProductVariant'
+                - type: object
+                  properties:
+                    product:
+                      $ref: '#/components/schemas/Product'
+
+    Error:
       type: object
       properties:
-        user_id:
-          type: integer
-        product_id:
-          type: integer
-      required:
-        - user_id
-        - product_id
+        error:
+          type: string
+          example: Popis chyby
 
+  responses:
+    Unauthorized:
+      description: Uživatel není přihlášen
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Not authenticated
+
+    Forbidden:
+      description: Nedostatečná oprávnění
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Admin privilage required
+
+    NotFound:
+      description: Zdroj nenalezen
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    BadRequest:
+      description: Neplatná vstupní data
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Conflict:
+      description: Konflikt (duplicitní hodnota)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+# ─────────────────────────────────────────────
+# Paths
+# ─────────────────────────────────────────────
 paths:
-  /auth/register/:
+
+  # ── Auth ──────────────────────────────────
+  /auth/register:
     post:
-      summary: Register new account
+      tags: [Auth]
+      summary: Registrace nového uživatele
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/User'
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: user@example.com
+                password:
+                  type: string
+                  minLength: 8
+                  example: heslo1234
       responses:
         '201':
-          description: User created successfully
+          description: Uživatel vytvořen
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
         '400':
-          description: Invalid input
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
-  /auth/login/:
+  /auth/login:
     post:
-      summary: User login
+      tags: [Auth]
+      summary: Přihlášení — nastaví httpOnly cookie `token`
       requestBody:
         required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: user@example.com
+                password:
+                  type: string
+                  example: heslo1234
+      responses:
+        '200':
+          description: Přihlášení úspěšné
+          headers:
+            Set-Cookie:
+              description: JWT token (httpOnly, SameSite=Lax)
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Nesprávné přihlašovací údaje
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Odhlášení — smaže cookie `token`
+      responses:
+        '200':
+          description: Odhlášení úspěšné
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Logged out
+
+  # ── Products ──────────────────────────────
+  /products:
+    get:
+      tags: [Products]
+      summary: Seznam všech produktů
+      responses:
+        '200':
+          description: Pole produktů
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Product'
+
+    post:
+      tags: [Products]
+      summary: Vytvoření produktu (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, basePrice]
+              properties:
+                name:
+                  type: string
+                  example: Dřevěný rámeček
+                description:
+                  type: string
+                  example: Rámeček z březové překližky
+                basePrice:
+                  type: number
+                  example: 299.99
+      responses:
+        '201':
+          description: Produkt vytvořen
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /products/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        example: 1
+
+    get:
+      tags: [Products]
+      summary: Detail produktu (včetně variant a kategorií)
+      responses:
+        '200':
+          description: Produkt nalezen
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [Products]
+      summary: Aktualizace produktu (admin)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  example: Nový název
+                description:
+                  type: string
+                basePrice:
+                  type: number
+                  example: 349.99
+      responses:
+        '200':
+          description: Produkt aktualizován
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+    delete:
+      tags: [Products]
+      summary: Smazání produktu (admin)
+      responses:
+        '204':
+          description: Produkt smazán
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ── Variants ──────────────────────────────
+  /products/{productId}/variants:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: integer
+        example: 1
+
+    get:
+      tags: [Variants]
+      summary: Seznam variant produktu
+      responses:
+        '200':
+          description: Pole variant
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductVariant'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    post:
+      tags: [Variants]
+      summary: Přidání varianty k produktu (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, price]
+              properties:
+                name:
+                  type: string
+                  example: A4 - bříza
+                price:
+                  type: number
+                  example: 349.99
+      responses:
+        '201':
+          description: Varianta vytvořena
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductVariant'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /products/{productId}/variants/{id}:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+
+    put:
+      tags: [Variants]
+      summary: Aktualizace varianty (admin)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                price:
+                  type: number
+      responses:
+        '200':
+          description: Varianta aktualizována
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductVariant'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+    delete:
+      tags: [Variants]
+      summary: Smazání varianty (admin)
+      description: Varianta nelze smazat, pokud je součástí existující objednávky (Restrict).
+      responses:
+        '204':
+          description: Varianta smazána
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ── Categories ────────────────────────────
+  /categories:
+    get:
+      tags: [Categories]
+      summary: Seznam všech kategorií
+      responses:
+        '200':
+          description: Pole kategorií
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+
+    post:
+      tags: [Categories]
+      summary: Vytvoření kategorie (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  example: Dekorace
+      responses:
+        '201':
+          description: Kategorie vytvořena
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /categories/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        example: 1
+
+    get:
+      tags: [Categories]
+      summary: Detail kategorie (včetně produktů)
+      responses:
+        '200':
+          description: Kategorie nalezena
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [Categories]
+      summary: Přejmenování kategorie (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  example: Dárky
+      responses:
+        '200':
+          description: Kategorie aktualizována
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags: [Categories]
+      summary: Smazání kategorie (admin)
+      responses:
+        '204':
+          description: Kategorie smazána
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /categories/{categoryId}/products/{productId}:
+    parameters:
+      - name: categoryId
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: integer
+
+    post:
+      tags: [Categories]
+      summary: Přiřazení produktu do kategorie (admin)
+      responses:
+        '201':
+          description: Produkt přiřazen
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  productId:
+                    type: integer
+                  categoryId:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags: [Categories]
+      summary: Odebrání produktu z kategorie (admin)
+      responses:
+        '204':
+          description: Produkt odebrán z kategorie
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ── Orders ────────────────────────────────
+  /orders/me:
+    get:
+      tags: [Orders]
+      summary: Objednávky přihlášeného uživatele
+      responses:
+        '200':
+          description: Pole objednávek
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /orders:
+    get:
+      tags: [Orders]
+      summary: Všechny objednávky (admin)
+      responses:
+        '200':
+          description: Pole všech objednávek
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    post:
+      tags: [Orders]
+      summary: Vytvoření nové objednávky
+      description: Vytvoří prázdnou objednávku se stavem `pending`. Položky se přidávají zvlášť.
+      responses:
+        '201':
+          description: Objednávka vytvořena
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /orders/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        example: 1
+
+    get:
+      tags: [Orders]
+      summary: Detail objednávky
+      description: Uživatel může zobrazit pouze vlastní objednávky. Admin může zobrazit libovolnou.
+      responses:
+        '200':
+          description: Objednávka nalezena
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [Orders]
+      summary: Změna stavu objednávky (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [pending, paid, shipped]
+                  example: paid
+      responses:
+        '200':
+          description: Stav aktualizován
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags: [Orders]
+      summary: Smazání objednávky (admin)
+      responses:
+        '204':
+          description: Objednávka smazána
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ── Order Items ───────────────────────────
+  /orders/{orderId}/items:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: integer
+        example: 1
+
+    get:
+      tags: [OrderItems]
+      summary: Položky objednávky
+      description: Uživatel může zobrazit pouze položky vlastní objednávky.
+      responses:
+        '200':
+          description: Pole položek
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderItemDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    post:
+      tags: [OrderItems]
+      summary: Přidání položky do objednávky
+      description: Lze přidávat pouze do objednávek se stavem `pending`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productVariantId, quantity]
+              properties:
+                productVariantId:
+                  type: integer
+                  example: 3
+                quantity:
+                  type: integer
+                  minimum: 1
+                  example: 2
+      responses:
+        '201':
+          description: Položka přidána
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderItemDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Objednávka není ve stavu pending
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /orders/{orderId}/items/{id}:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+
+    get:
+      tags: [OrderItems]
+      summary: Detail položky objednávky
+      responses:
+        '200':
+          description: Položka nalezena
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderItemDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [OrderItems]
+      summary: Aktualizace položky objednávky
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                quantity:
+                  type: integer
+                  minimum: 1
+                  example: 5
+                productVariantId:
+                  type: integer
+                  example: 4
+      responses:
+        '200':
+          description: Položka aktualizována
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderItemDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags: [OrderItems]
+      summary: Odebrání položky z objednávky
+      description: Lze odebírat pouze z objednávek ve stavu `pending`.
+      responses:
+        '204':
+          description: Položka odebrána
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Objednávka není ve stavu pending
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  # ── Favorites ─────────────────────────────
+  /favorites:
+    get:
+      tags: [Favorites]
+      summary: Oblíbené produkty přihlášeného uživatele
+      responses:
+        '200':
+          description: Pole oblíbených produktů
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /favorites/user/{userId}:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+        example: 1
+
+    get:
+      tags: [Favorites]
+      summary: Oblíbené produkty konkrétního uživatele (admin)
+      responses:
+        '200':
+          description: Pole oblíbených produktů uživatele
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /favorites/{productId}:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: integer
+        example: 1
+
+    post:
+      tags: [Favorites]
+      summary: Přidání produktu do oblíbených
+      responses:
+        '201':
+          description: Produkt přidán do oblíbených
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  userId:
+                    type: integer
+                  productId:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Produkt je již v oblíbených
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      tags: [Favorites]
+      summary: Odebrání produktu z oblíbených
+      responses:
+        '204':
+          description: Produkt odebrán z oblíbených
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ── Users ─────────────────────────────────
+  /users/me:
+    get:
+      tags: [Users]
+      summary: Profil přihlášeného uživatele
+      responses:
+        '200':
+          description: Data uživatele
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /users:
+    get:
+      tags: [Users]
+      summary: Vyhledání uživatele podle e-mailu (admin)
+      parameters:
+        - name: email
+          in: query
+          required: true
+          schema:
+            type: string
+            format: email
+          example: user@example.com
+      responses:
+        '200':
+          description: Uživatel nalezen
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /users/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        example: 1
+
+    get:
+      tags: [Users]
+      summary: Detail uživatele podle ID (admin)
+      responses:
+        '200':
+          description: Uživatel nalezen
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [Users]
+      summary: Aktualizace uživatele
+      description: |
+        Uživatel může měnit pouze vlastní profil (email, heslo).
+        Změna role je vyhrazena adminovi.
+      requestBody:
         content:
           application/json:
             schema:
@@ -148,669 +1191,42 @@ paths:
               properties:
                 email:
                   type: string
+                  format: email
                 password:
                   type: string
-      responses:
-        '200':
-          description: Login successful, returns JWT
-        '401':
-          description: Invalid credentials
-
-  /auth/logout/:
-    post:
-      summary: Logout current user
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: Logged out successfully
-        '401':
-          description: Not authenticated
-
-  /users/{id}:
-    get:
-      summary: Get user details by ID
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: User details
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/User'
-        '403':
-          description: Forbidden — cannot view other user's details
-        '404':
-          description: User not found
-    put:
-      summary: Edit user details
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/User'
-      responses:
-        '200':
-          description: User updated successfully
-
-    delete:
-      summary: Delete user
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
-      responses:
-        '204':
-          description: User deleted
-
-  /users:
-    get:
-      summary: Get user by email (admin only)
-      parameters:
-        - name: email
-          in: query
-          required: true
-          schema:
-            type: string
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: User details
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/User'
-        '404':
-          description: User not found
-
-  /users/me:
-    get:
-      summary: Get own profile
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: Own user details
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/User'
-        '404':
-          description: User not found
-
-  /products:
-    get:
-      summary: List all products
-      parameters:
-        - name: categoryId
-          in: query
-          required: false
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: List of products
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Product'
-    post:
-      summary: Create a new product
-      security:
-        - BearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Product'
-      responses:
-        '201':
-          description: Product created successfully
-
-  /products/{id}:
-    get:
-      summary: Get product details
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: Product details
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Product'
-    put:
-      summary: Edit product
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Product'
-      responses:
-        '200':
-          description: Product updated
-    delete:
-      summary: Delete product
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
-      responses:
-        '204':
-          description: Product deleted
-
-  /products/{productId}/variants:
-    get:
-      summary: List all variants of a product
-      parameters:
-        - name: productId
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: List of product variants
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ProductVariant'
-    post:
-      summary: Create new variant
-      parameters:
-        - name: productId
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ProductVariant'
-      responses:
-        '201':
-          description: Variant created
-
-  /products/{productId}/variants/{id}:
-    get:
-      summary: Get details of a variant
-      parameters:
-        - name: productId
-          in: path
-          required: true
-          schema:
-            type: integer
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: Variant details
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProductVariant'
-    put:
-      summary: Edit variant
-      parameters:
-        - name: productId
-          in: path
-          required: true
-          schema:
-            type: integer
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ProductVariant'
-      responses:
-        '200':
-          description: Variant updated
-    delete:
-      summary: Delete variant
-      parameters:
-        - name: productId
-          in: path
-          required: true
-          schema:
-            type: integer
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
-      responses:
-        '204':
-          description: Variant deleted
-
-  /categories:
-    get:
-      summary: List all categories
-      responses:
-        '200':
-          description: List of categories
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Category'
-    post:
-      summary: Create new category
-      security:
-        - BearerAuth: []
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Category'
-      responses:
-        '201':
-          description: Category created
-
-  /categories/{id}:
-    get:
-      summary: Get category details
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: Category details
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Category'
-    put:
-      summary: Edit category
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Category'
-      responses:
-        '200':
-          description: Category updated
-    delete:
-      summary: Delete category
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
-      responses:
-        '204':
-          description: Category deleted
-
-  /categories/{categoryId}/products/{productId}:
-    post:
-      summary: Relate product to category
-      parameters:
-        - name: categoryId
-          in: path
-          required: true
-          schema:
-            type: integer
-        - name: productId
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
-      responses:
-        '201':
-          description: Product linked to category
-    delete:
-      summary: Remove product from category
-      parameters:
-        - name: categoryId
-          in: path
-          required: true
-          schema:
-            type: integer
-        - name: productId
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
-      responses:
-        '204':
-          description: Product unlinked from category
-
-  /orders:
-    get:
-      summary: List all orders (admin) / user orders (user)
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: List of orders
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Order'
-    post:
-      summary: Create new order
-      security:
-        - BearerAuth: []
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Order'
-      responses:
-        '201':
-          description: Order created
-
-  /orders/{id}:
-    get:
-      summary: Get details of an order
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: Order details
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Order'
-    put:
-      summary: Change state of an order
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                status:
+                  minLength: 8
+                role:
                   type: string
-                  enum: [pending, paid, shipped]
+                  enum: [user, admin]
+                  description: Pouze admin
       responses:
         '200':
-          description: Order updated
-    delete:
-      summary: Delete an order
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
-      responses:
-        '204':
-          description: Order deleted
-  /orders/me:
-    get:
-      summary: Get current user's orders
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: List of user's orders
+          description: Uživatel aktualizován
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Order'
-
-  /orders/{orderId}/items:
-    get:
-      summary: List all items in an order
-      parameters:
-        - name: orderId
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: List of order items
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/OrderItem'
-    post:
-      summary: Add item to an order
-      parameters:
-        - name: orderId
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OrderItem'
-      responses:
-        '201':
-          description: Order item added
-
-  /orders/{orderId}/items/{id}:
-    get:
-      summary: Get a single order item
-      parameters:
-        - name: orderId
-          in: path
-          required: true
-          schema:
-            type: integer
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: Order item details
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/OrderItem'
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
-          description: Order item not found
-    put:
-      summary: Edit item in order
-      parameters:
-        - name: orderId
-          in: path
-          required: true
-          schema:
-            type: integer
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OrderItem'
-      responses:
-        '200':
-          description: Order item updated
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
     delete:
-      summary: Delete item in order
-      parameters:
-        - name: orderId
-          in: path
-          required: true
-          schema:
-            type: integer
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
+      tags: [Users]
+      summary: Smazání uživatele
+      description: Uživatel může smazat pouze vlastní účet. Admin může smazat libovolný účet.
       responses:
         '204':
-          description: Order item deleted
-
-  /favorites:
-    get:
-      summary: List all favorite products of user
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: List of favorite products
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Product'
-
-  /favorites/{productId}:
-    post:
-      summary: Add product to favorites
-      parameters:
-        - name: productId
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
-      responses:
-        '201':
-          description: Product added to favorites
-    delete:
-      summary: Remove product from favorites
-      parameters:
-        - name: productId
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
-      responses:
-        '204':
-          description: Product removed from favorites
-  /favorites/user/{userId}:
-    get:
-      summary: Get favorite products of a specific user (admin only)
-      parameters:
-        - name: userId
-          in: path
-          required: true
-          schema:
-            type: integer
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: List of user's favorite products
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Product'
+          description: Uživatel smazán
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
-          description: User not found
+          $ref: '#/components/responses/NotFound'

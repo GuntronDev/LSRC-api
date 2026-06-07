@@ -1,7 +1,6 @@
 import express from "express";
-import {login, logout, register} from "../controllers/auth.controller.ts"
+import { login, logout, register } from "../controllers/auth.controller.ts";
 import { authenticate, requireAdmin } from "../middlewares/Auth.middleware.ts";
-
 
 const router = express.Router();
 
